@@ -1,6 +1,6 @@
 # Operasi dan penyerahan ResearchMate
 
-Runtime yang direkomendasikan memakai Docker Compose: aplikasi Laravel, worker antrean, PostgreSQL, dan Qdrant. Chat dan embedding tetap melalui Senopati ITS. Instalasi langsung tetap tersedia untuk pengembangan. [README](../README.md) memuat langkah instalasi dan diagram terkini.
+Runtime yang direkomendasikan memakai Docker Compose: aplikasi Laravel, worker antrean, PostgreSQL, dan Qdrant. Chat dan embedding memakai Qwen pada container Ollama di jaringan internal Docker. Instalasi langsung tetap tersedia untuk pengembangan. [README](../README.md) memuat langkah instalasi dan diagram terkini.
 
 ## Data dan kredensial
 
@@ -32,7 +32,7 @@ Worker memproses PDF, chat, agen, dan pembersihan titik vektor. Pekerjaan pember
 
 ## Pemeriksaan sebelum digunakan
 
-Jalankan pemeriksaan Composer, analisis statis, suite PostgreSQL, serta build frontend sesuai [testing](testing.md). Integrasi nyata Senopati memakai token dan kuota. Hasil mock tidak membuktikan kualitas kesimpulan ilmiah.
+Jalankan pemeriksaan Composer, analisis statis, suite PostgreSQL, serta build frontend sesuai [testing](testing.md). Integrasi nyata Ollama memerlukan server dan model lokal, tanpa token gateway. Hasil mock tidak membuktikan kualitas kesimpulan ilmiah.
 
 Runtime Windows portabel yang sudah ada tetap memakai cluster dan port pada `.env`. Skrip `scripts/start-local.ps1` tidak membuat ulang cluster. Instalasi Docker baru memakai volume terpisah dan tidak otomatis memindahkan database atau PDF dari instalasi langsung.
 

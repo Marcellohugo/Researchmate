@@ -37,7 +37,7 @@ Tautan bagian 4 memuat kode lengkap. Matriks dapat dicari dan diurutkan berdasar
 
 ## 6. Perubahan konfigurasi
 
-`OPENALEX_API_KEY` opsional; bila terisi dikirim sebagai Bearer token. [OpenAlex](https://help.openalex.org/api/authentication/) mengizinkan kueri dasar tanpa key dan menyediakan key gratis; kapasitasnya mengikuti aturan layanan. `ACADEMIC_API_TIMEOUT` mengatur kedua layanan dengan default 15 detik dan batas 1–120 detik. Seluruh inferensi AI melalui Senopati dan memerlukan internet; mode dokumen lokal hanya menonaktifkan API akademik. Pada runtime implementasi, `php.ini` menunjuk CA bundle `%LOCALAPPDATA%\ResearchMate\runtime\php\cacert.pem`.
+`OPENALEX_API_KEY` opsional; bila terisi dikirim sebagai Bearer token. [OpenAlex](https://help.openalex.org/api/authentication/) mengizinkan kueri dasar tanpa key dan menyediakan key gratis; kapasitasnya mengikuti aturan layanan. `ACADEMIC_API_TIMEOUT` mengatur kedua layanan dengan default 15 detik dan batas 1–120 detik. Seluruh inferensi AI memakai Qwen lokal melalui Ollama. Mode dokumen lokal menonaktifkan API akademik dan dapat berjalan tanpa internet setelah model tersedia. Pada runtime implementasi, `php.ini` menunjuk CA bundle `%LOCALAPPDATA%\ResearchMate\runtime\php\cacert.pem`.
 
 ## 7. Perubahan database
 

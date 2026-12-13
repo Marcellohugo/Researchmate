@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1165" viewBox="0 0 1080 1165" role="img" aria-label="Relasi PostgreSQL untuk sesi, pesan, langkah agen dan log tool" font-family="Arial, sans-serif">
+<title>Relasi PostgreSQL untuk sesi, pesan, langkah agen dan log tool</title>
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+<path d="M0 0 L10 5 L0 10Z" fill="#51759E"/>
+</marker>
+</defs>
+<rect width="1080" height="1165" fill="white"/>
+<rect x="14" y="12" width="441" height="123" rx="8" fill="#F6FAFF" stroke="#ADC5E1" stroke-width="2"/>
+<rect x="14" y="12" width="441" height="49" rx="6" fill="#153963" stroke="#153963" stroke-width="2"/>
+<text x="29" y="45" text-anchor="start" font-size="25" font-weight="700" fill="white">users</text>
+<text x="29" y="90" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">PK</text>
+<text x="126" y="90" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">id</text>
+<text x="29" y="122" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">
+</text>
+<text x="126" y="122" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">name, email</text>
+<rect x="624" y="12" width="441" height="155" rx="8" fill="#F6FAFF" stroke="#ADC5E1" stroke-width="2"/>
+<rect x="624" y="12" width="441" height="49" rx="6" fill="#153963" stroke="#153963" stroke-width="2"/>
+<text x="639" y="45" text-anchor="start" font-size="25" font-weight="700" fill="white">research_projects</text>
+<text x="639" y="90" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">PK</text>
+<text x="736" y="90" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">id</text>
+<text x="639" y="122" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">FK</text>
+<text x="736" y="122" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">user_id</text>
+<text x="639" y="154" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">
+</text>
+<text x="736" y="154" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">title</text>
+<rect x="14" y="236" width="441" height="187" rx="8" fill="#F6FAFF" stroke="#ADC5E1" stroke-width="2"/>
+<rect x="14" y="236" width="441" height="49" rx="6" fill="#153963" stroke="#153963" stroke-width="2"/>
+<text x="29" y="269" text-anchor="start" font-size="25" font-weight="700" fill="white">chat_sessions</text>
+<text x="29" y="314" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">PK</text>
+<text x="126" y="314" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">id</text>
+<text x="29" y="346" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">FK</text>
+<text x="126" y="346" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">user_id</text>
+<text x="29" y="378" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">FK, UK</text>
+<text x="126" y="378" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">project_id</text>
+<text x="29" y="410" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">
+</text>
+<text x="126" y="410" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">title</text>
+<rect x="624" y="236" width="441" height="187" rx="8" fill="#F6FAFF" stroke="#ADC5E1" stroke-width="2"/>
+<rect x="624" y="236" width="441" height="49" rx="6" fill="#153963" stroke="#153963" stroke-width="2"/>
+<text x="639" y="269" text-anchor="start" font-size="25" font-weight="700" fill="white">research_runs</text>
+<text x="639" y="314" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">PK</text>
+<text x="736" y="314" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">id</text>
+<text x="639" y="346" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">FK</text>
+<text x="736" y="346" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">project_id</text>
+<text x="639" y="378" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">
+</text>
+<text x="736" y="378" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">status</text>
+<text x="639" y="410" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">
+</text>
+<text x="736" y="410" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">workflow_state</text>
+<rect x="14" y="507" width="441" height="251" rx="8" fill="#F6FAFF" stroke="#ADC5E1" stroke-width="2"/>
+<rect x="14" y="507" width="441" height="49" rx="6" fill="#153963" stroke="#153963" stroke-width="2"/>
+<text x="29" y="540" text-anchor="start" font-size="25" font-weight="700" fill="white">research_messages</text>
+<text x="29" y="585" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">PK</text>
+<text x="126" y="585" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">id</text>
+<text x="29" y="617" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">FK</text>
+<text x="126" y="617" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">chat_session_id</text>
+<text x="29" y="649" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">FK</text>
+<text x="126" y="649" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">project_id</text>
+<text x="29" y="681" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">
+</text>
+<text x="126" y="681" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">role, content, status</text>
+<text x="29" y="713" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">
+</text>
+<text x="126" y="713" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">evidence_status</text>
+<text x="29" y="745" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">
+</text>
+<text x="126" y="745" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">source_references</text>
+<rect x="624" y="507" width="441" height="251" rx="8" fill="#F6FAFF" stroke="#ADC5E1" stroke-width="2"/>
+<rect x="624" y="507" width="441" height="49" rx="6" fill="#153963" stroke="#153963" stroke-width="2"/>
+<text x="639" y="540" text-anchor="start" font-size="25" font-weight="700" fill="white">agent_steps</text>
+<text x="639" y="585" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">PK</text>
+<text x="736" y="585" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">id</text>
+<text x="639" y="617" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">FK</text>
+<text x="736" y="617" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">run_id</text>
+<text x="639" y="649" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">
+</text>
+<text x="736" y="649" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">agent_name, step_name</text>
+<text x="639" y="681" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">
+</text>
+<text x="736" y="681" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">status, duration_ms</text>
+<text x="639" y="713" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">
+</text>
+<text x="736" y="713" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">input_payload</text>
+<text x="639" y="745" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">
+</text>
+<text x="736" y="745" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">output_payload</text>
+<path d="M455 77 H624" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round"/>
+<rect x="491" y="56" width="98" height="36" rx="0" fill="white" stroke="white" stroke-width="2"/>
+<text x="540" y="82" text-anchor="middle" font-size="22" font-weight="700" fill="#07645E">1 : 0..N</text>
+<path d="M156 135 V236" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round"/>
+<rect x="107" y="166" width="98" height="36" rx="0" fill="white" stroke="white" stroke-width="2"/>
+<text x="156" y="192" text-anchor="middle" font-size="22" font-weight="700" fill="#07645E">1 : 0..N</text>
+<path d="M844 167 V236" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round"/>
+<rect x="795" y="180" width="98" height="36" rx="0" fill="white" stroke="white" stroke-width="2"/>
+<text x="844" y="206" text-anchor="middle" font-size="22" font-weight="700" fill="#07645E">1 : 0..N</text>
+<path d="M660 167 V198 H501 V288 H455" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round"/>
+<rect x="452" y="179" width="98" height="36" rx="0" fill="white" stroke="white" stroke-width="2"/>
+<text x="501" y="205" text-anchor="middle" font-size="22" font-weight="700" fill="#07645E">1 : 0..1</text>
+<path d="M755 167 V221 H582 V607 H455" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round"/>
+<rect x="470" y="586" width="98" height="36" rx="0" fill="white" stroke="white" stroke-width="2"/>
+<text x="519" y="612" text-anchor="middle" font-size="22" font-weight="700" fill="#07645E">1 : 0..N</text>
+<path d="M234 423 V507" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round"/>
+<rect x="185" y="445" width="98" height="36" rx="0" fill="white" stroke="white" stroke-width="2"/>
+<text x="234" y="471" text-anchor="middle" font-size="22" font-weight="700" fill="#07645E">1 : 0..N</text>
+<path d="M844 423 V507" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round"/>
+<rect x="795" y="445" width="98" height="36" rx="0" fill="white" stroke="white" stroke-width="2"/>
+<text x="844" y="471" text-anchor="middle" font-size="22" font-weight="700" fill="#07645E">1 : 0..N</text>
+<rect x="208" y="868" width="664" height="283" rx="8" fill="#F6FAFF" stroke="#ADC5E1" stroke-width="2"/>
+<rect x="208" y="868" width="664" height="49" rx="6" fill="#153963" stroke="#153963" stroke-width="2"/>
+<text x="223" y="901" text-anchor="start" font-size="25" font-weight="700" fill="white">tool_execution_logs</text>
+<text x="223" y="946" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">PK</text>
+<text x="320" y="946" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">id</text>
+<text x="223" y="978" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">FK</text>
+<text x="320" y="978" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">chat_message_id  (boleh kosong)</text>
+<text x="223" y="1010" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">FK</text>
+<text x="320" y="1010" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">agent_step_id  (boleh kosong)</text>
+<text x="223" y="1042" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">
+</text>
+<text x="320" y="1042" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">loggable_type, loggable_id</text>
+<text x="223" y="1074" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">
+</text>
+<text x="320" y="1074" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">tool_name, status, duration_ms</text>
+<text x="223" y="1106" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">
+</text>
+<text x="320" y="1106" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">input_summary, result_summary</text>
+<text x="223" y="1138" text-anchor="start" font-size="19" font-weight="700" fill="#1B57AC">
+</text>
+<text x="320" y="1138" text-anchor="start" font-size="22" font-weight="400" fill="#132F50">error_message, started_at, completed_at</text>
+<path d="M235 758 V807 H320 V868" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round"/>
+<rect x="217" y="786" width="98" height="36" rx="0" fill="white" stroke="white" stroke-width="2"/>
+<text x="266" y="812" text-anchor="middle" font-size="22" font-weight="700" fill="#07645E">1 : 0..N</text>
+<path d="M845 758 V807 H758 V868" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round"/>
+<rect x="753" y="786" width="98" height="36" rx="0" fill="white" stroke="white" stroke-width="2"/>
+<text x="802" y="812" text-anchor="middle" font-size="22" font-weight="700" fill="#07645E">1 : 0..N</text>
+<text x="540" y="818" text-anchor="middle" font-size="23" font-weight="700" fill="#1B57AC">Tepat satu pemilik</text>
+</svg>

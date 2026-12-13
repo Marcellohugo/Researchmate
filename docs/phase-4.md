@@ -1,6 +1,6 @@
 # PDF privat dan pencarian dengan Qdrant
 
-PDF disimpan privat. Worker mengekstrak halaman, membentuk chunk, lalu meminta embedding melalui gateway Senopati. Aplikasi tidak menjalankan model AI lokal.
+PDF disimpan privat. Worker mengekstrak halaman, membentuk chunk, lalu meminta embedding Qwen melalui Ollama lokal.
 
 PostgreSQL menyimpan metadata, teks, nomor halaman, serta salinan embedding JSON untuk membangun ulang indeks. Qdrant menyimpan vektor dan ID sumber. Teks PDF tidak disalin ke payload Qdrant. Collection dipisahkan menurut model dan dimensi.
 
@@ -17,7 +17,7 @@ php artisan ai:check
 php artisan queue:work --tries=3 --timeout=1800
 ```
 
-Cadangkan database dan storage privat sebelum memperbarui instalasi. Migrasi mengubah kolom embedding lama menjadi text dengan mempertahankan isinya. `ai:setup-vector` menyinkronkan embedding yang sudah tersimpan ke Qdrant, sehingga PDF lama tidak harus dikirim ulang ke gateway.
+Cadangkan database dan storage privat sebelum memperbarui instalasi. Migrasi mengubah kolom embedding lama menjadi text dengan mempertahankan isinya. `ai:setup-vector` menyinkronkan embedding yang sudah tersimpan ke Qdrant, sehingga PDF lama tidak harus diproses ulang bila model embedding tetap sama.
 
 Jika model berubah, jalankan `php artisan ai:reindex ID_PROYEK --force`. Indeks pengganti disimpan per PDF setelah embedding dan upsert Qdrant berhasil. Transaksi PostgreSQL mempertahankan chunk dan bukti lama bila penggantian gagal. Pembersihan titik lama berjalan melalui antrean yang dapat dicoba ulang.
 
@@ -37,7 +37,7 @@ Qdrant dapat dibangun ulang dari PostgreSQL. Backup tetap mencakup PostgreSQL da
 
 PDF maksimal 20 MB, chunk 1200 karakter dengan overlap 200, retrieval enam sumber, dan maksimal 1000 chunk per PDF secara default. Konfigurasi tersedia di `.env.example`. Worker mempunyai timeout 1800 detik dan retry_after antrean 1860 detik.
 
-PDF pindai memerlukan OCR di luar aplikasi. Kutipan yang cocok secara tekstual tetap membutuhkan penilaian manusia terhadap maknanya. Kegagalan gateway atau Qdrant ditampilkan sebagai kegagalan, tanpa pengganti hasil rekaan.
+PDF pindai memerlukan OCR di luar aplikasi. Kutipan yang cocok secara tekstual tetap membutuhkan penilaian manusia terhadap maknanya. Kegagalan Ollama atau Qdrant ditampilkan sebagai kegagalan, tanpa pengganti hasil rekaan.
 
 ## Pemeriksaan
 

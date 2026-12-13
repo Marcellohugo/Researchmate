@@ -40,7 +40,7 @@ Locale dan fallback `id`; sesi terenkripsi memakai database. Aset dibangun lokal
 
 ## 7. Perubahan database
 
-Tidak ada migrasi UI tambahan. Hitungan dasbor berasal dari proyek pengguna dan relasi nyata. Monitor membaca run/step, dan status PDF membaca `documents.extraction_status/error_message`. Cache kesehatan Senopati merupakan hasil pemeriksaan eksplisit; belum diperiksa berbeda dari terhubung.
+Tidak ada migrasi UI tambahan. Hitungan dasbor berasal dari proyek pengguna dan relasi nyata. Monitor membaca run/step, dan status PDF membaca `documents.extraction_status/error_message`. Kesehatan Ollama diperiksa melalui perintah ai:check; tidak ada halaman pengaturan AI terpisah.
 
 ## 8. Perintah pengujian
 

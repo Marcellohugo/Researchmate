@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="972" viewBox="0 0 1080 972" role="img" aria-label="Aliran data dari prompt ke keputusan model, pemanggilan tool dan hasil penelusuran" font-family="Arial, sans-serif">
+<title>Aliran data dari prompt ke keputusan model, pemanggilan tool dan hasil penelusuran</title>
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+<path d="M0 0 L10 5 L0 10Z" fill="#51759E"/>
+</marker>
+</defs>
+<rect width="1080" height="972" fill="white"/>
+<rect x="14" y="12" width="687" height="83" rx="12" fill="#153963" stroke="#153963" stroke-width="2"/>
+<text x="357.5" y="45" text-anchor="middle" font-size="24" font-weight="700" fill="white">1   Pertanyaan riset dan konteks proyek</text>
+<text x="357.5" y="76" text-anchor="middle" font-size="21" font-weight="400" fill="white">Agen menerima topik, batas tahun dan mode penelusuran.</text>
+<path d="M357 95 V129" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round" marker-end="url(#ar)"/>
+<rect x="14" y="133" width="687" height="83" rx="12" fill="#F3F7FD" stroke="#BCD2EE" stroke-width="2"/>
+<text x="357.5" y="166" text-anchor="middle" font-size="24" font-weight="700" fill="#1B57AC">2   DiscoveryAgent menyusun prompt</text>
+<text x="357.5" y="197" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">Pesan sistem, data proyek dan definisi tool yang diizinkan.</text>
+<path d="M357 216 V250" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round" marker-end="url(#ar)"/>
+<rect x="14" y="254" width="687" height="83" rx="12" fill="#F3F7FD" stroke="#BCD2EE" stroke-width="2"/>
+<text x="357.5" y="287" text-anchor="middle" font-size="24" font-weight="700" fill="#1B57AC">3   LLM mengusulkan tindakan</text>
+<text x="357.5" y="318" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">tool_calls memuat nama fungsi dan argumen JSON.</text>
+<path d="M701 296 H741" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round" marker-end="url(#ar)"/>
+<rect x="745" y="254" width="320" height="112" rx="12" fill="#FFF6ED" stroke="#EFCAAD" stroke-width="2"/>
+<text x="905" y="287" text-anchor="middle" font-size="24" font-weight="700" fill="#964517">Tanpa pencarian</text>
+<text x="905" y="318" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">Tanpa pemanggilan</text>
+<text x="905" y="347" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">tool wajib, agen berhenti.</text>
+<path d="M357 337 V371" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round" marker-end="url(#ar)"/>
+<rect x="14" y="375" width="687" height="83" rx="12" fill="#F3F7FD" stroke="#BCD2EE" stroke-width="2"/>
+<text x="357.5" y="408" text-anchor="middle" font-size="24" font-weight="700" fill="#1B57AC">4   Laravel memeriksa permintaan</text>
+<text x="357.5" y="439" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">Nama tool, izin, argumen, mode, pembatalan dan kuota.</text>
+<path d="M701 417 H741" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round" marker-end="url(#ar)"/>
+<rect x="745" y="375" width="320" height="83" rx="12" fill="#FFF6ED" stroke="#EFCAAD" stroke-width="2"/>
+<text x="905" y="408" text-anchor="middle" font-size="24" font-weight="700" fill="#964517">Permintaan ditolak</text>
+<text x="905" y="439" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">Tool tidak dijalankan.</text>
+<path d="M357 458 V488 H177 V518" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round" marker-end="url(#ar)"/>
+<path d="M357 488 H540 V518" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round" marker-end="url(#ar)"/>
+<path d="M540 488 H905 V518" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round" marker-end="url(#ar)"/>
+<rect x="14" y="522" width="328" height="141" rx="12" fill="#F3F7FD" stroke="#BCD2EE" stroke-width="2"/>
+<text x="178" y="555" text-anchor="middle" font-size="24" font-weight="700" fill="#1B57AC">search_project_documents</text>
+<text x="178" y="586" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">Kueri ke dokumen proyek</text>
+<text x="178" y="615" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">menghasilkan daftar artikel</text>
+<text x="178" y="644" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">dan skor kemiripan.</text>
+<rect x="376" y="522" width="328" height="141" rx="12" fill="#F3F7FD" stroke="#BCD2EE" stroke-width="2"/>
+<text x="540" y="555" text-anchor="middle" font-size="24" font-weight="700" fill="#1B57AC">search_openalex</text>
+<text x="540" y="586" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">Kueri daring menghasilkan</text>
+<text x="540" y="615" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">metadata dan ID artikel</text>
+<text x="540" y="644" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">pada alur agen.</text>
+<rect x="738" y="522" width="327" height="141" rx="12" fill="#F3F7FD" stroke="#BCD2EE" stroke-width="2"/>
+<text x="901.5" y="555" text-anchor="middle" font-size="24" font-weight="700" fill="#1B57AC">normalize_doi</text>
+<text x="901.5" y="586" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">Teks DOI menghasilkan</text>
+<text x="901.5" y="615" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">bentuk baku atau null.</text>
+<text x="901.5" y="644" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">Tidak mengakses jaringan.</text>
+<path d="M177 663 V692 H540 V717" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round" marker-end="url(#ar)"/>
+<path d="M540 663 V717" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round" marker-end="url(#ar)"/>
+<path d="M901 663 V692 H540" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round"/>
+<rect x="14" y="721" width="1051" height="112" rx="12" fill="#F3F7FD" stroke="#BCD2EE" stroke-width="2"/>
+<text x="539.5" y="754" text-anchor="middle" font-size="24" font-weight="700" fill="#1B57AC">5   Hasil kembali ke model dan dicatat</text>
+<text x="539.5" y="785" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">Respons berperan sebagai tool dengan ID panggilan jika tersedia. Laravel mencatat langkah,</text>
+<text x="539.5" y="814" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">nama tool, durasi dan status. Jika perlu, model mengusulkan panggilan berikutnya.</text>
+<path d="M540 833 V869" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round" marker-end="url(#ar)"/>
+<rect x="14" y="873" width="1051" height="83" rx="12" fill="#ECF8F5" stroke="#9FCFC6" stroke-width="2"/>
+<text x="539.5" y="906" text-anchor="middle" font-size="24" font-weight="700" fill="#07645E">6   Hasil akhir penelusuran</text>
+<text x="539.5" y="937" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">Model memilih ID artikel. Server hanya menerima ID artikel proyek yang lolos penyaringan.</text>
+</svg>

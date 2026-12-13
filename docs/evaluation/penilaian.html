@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Penilaian respons · ResearchMate</title>
+<style>
+  * { box-sizing:border-box }
+  [hidden] { display:none !important }
+  body { margin:0; background:#f2f6fc; color:#152e53; font:15px/1.55 system-ui,sans-serif }
+  main { max-width:1180px; padding:24px; margin:auto }
+  header { color:white; background:#173e78; border-radius:16px; padding:24px }
+  h1,h2,h3,p { margin:0; overflow-wrap:anywhere }
+  h1 { font:500 clamp(27px,4vw,38px)/1.25 Georgia,serif; margin:6px 0 10px }
+  h2 { font-size:19px; line-height:1.35 }
+  h3,summary,label { font-size:14px; font-weight:650 }
+  header p { color:#dbe9ff; max-width:66ch }
+  small,.hint { display:block; font-size:13px; color:#4d6582; font-weight:400 }
+  .box { padding:20px; margin-top:16px; background:white; border:1px solid #d5dfef; border-radius:14px }
+  .line { display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; justify-content:space-between }
+  .grid { display:grid; grid-template-columns:1.2fr 1fr; align-items:start; gap:16px }
+  .grid > * { min-width:0 }
+  button,input,textarea,select { color:inherit; font:inherit; font-size:14px; max-width:100%; background:white; border:1px solid #b8c8de; padding:9px 12px; border-radius:9px; min-height:44px }
+  input:not([type=radio]),textarea { width:100%; margin-top:6px }
+  input[type=file] { padding:0; border:0; min-height:0; color:#4d6582 }
+  input::file-selector-button,button { border-radius:9px; font-weight:600; cursor:pointer }
+  input::file-selector-button { border:1px solid #aec2e0; padding:10px 12px; background:#edf4ff; color:#184aa0; margin-right:10px }
+  textarea { resize:vertical; display:block }
+  button:hover:not(:disabled),input::file-selector-button:hover { background:#edf4ff }
+  button.primary { background:#2058bf; border-color:transparent; color:white }
+  button.primary:hover:not(:disabled) { background:#153e92 }
+  button:disabled { opacity:.5; cursor:default }
+  :focus-visible,.score input:focus-visible + span { outline:3px solid #3977e9; outline-offset:3px }
+  details { margin-top:12px }
+  summary { color:#194da7; cursor:pointer; padding-block:6px }
+  .answer,blockquote { font-size:15px; white-space:pre-wrap; overflow-wrap:anywhere; margin:8px 0 16px }
+  blockquote { border-left:3px solid #759fdc; padding:10px 14px; background:#f2f6fc }
+  .caption { color:#1d549f; font-size:13px; font-weight:650; margin-bottom:8px }
+  .section { border-top:1px solid #dbe5f3; margin-top:16px; padding-top:14px }
+  .score { display:flex; align-items:center; gap:5px; margin-top:10px }
+  .score strong { font-size:14px; margin-right:auto }
+  .score label { position:relative; cursor:pointer }
+  .score input { position:absolute; opacity:0; height:100%; width:100%; margin:0; cursor:pointer }
+  .score span { display:grid; place-items:center; height:42px; width:clamp(34px,3.25vw,42px); border:1px solid #c4d3eb; border-radius:9px; color:#1b4da5 }
+  .score input:checked + span { background:#2058bf; border-color:#2058bf; color:white; font-weight:800 }
+  .score label:hover span { border-color:#2058bf }
+  progress { width:100%; accent-color:#2058bf; display:block; height:10px; margin-top:12px }
+  #notice { color:#145f49; font-size:14px; font-weight:550; margin-top:10px }
+  #notice.error,#mergeResult.error { color:#a22824 }
+  #notice:empty { display:none }
+  #setup label { min-width:0; flex:1 1 210px }
+  #jump { flex:1; min-width:100px; max-width:100% }
+  #save { min-width:160px }
+  @media(max-width:900px) {
+    .grid { display:block }
+    main { padding:14px }
+    .box,header { padding:16px }
+    input,select,textarea { font-size:16px }
+    .score span { width:44px; height:44px }
+  }
+  @media(max-width:460px) {
+    .score { flex-wrap:wrap; justify-content:space-between }
+    .score strong { flex-basis:100% }
+    #jump { flex-basis:100% }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <strong>ResearchMate &nbsp; / &nbsp; Evaluasi percakapan</strong>
+    <h1>Penilaian respons AI</h1>
+    <p>Buka laporan JSON dari <code>ai:evaluate</code>. Setiap penilai membaca respons dan memeriksa kutipan secara mandiri. Semua berkas diproses di perangkat ini.</p>
+  </header>
+  <section class="box">
+    <div class="line" id="setup">
+      <label>Laporan respons
+        <input type="file" id="report" accept=".json,application/json">
+      </label>
+      <label>Nama atau kode penilai
+        <input id="name" type="text" placeholder="Masukkan identitas Anda" autocomplete="off" maxlength="100" disabled>
+      </label>
+      <label>Lanjutkan berkas penilaian saya
+        <input type="file" id="resume" accept=".json,application/json" disabled>
+      </label>
+    </div>
+    <p class="hint" style="margin-top:12px">Unduh penilaian sebelum menutup halaman. Isian hanya bertahan selama halaman ini terbuka.</p>
+    <p id="notice" role="status" tabindex="-1"></p>
+  </section>
+  <div id="work" hidden>
+    <section class="box" aria-label="Kemajuan penilaian">
+      <div class="line">
+        <div><strong id="count" role="status"></strong><small id="metadata"></small></div>
+        <div class="line">
+          <button id="unfinished">Cari yang belum lengkap</button>
+          <button id="save" class="primary">Unduh draf</button>
+        </div>
+      </div>
+      <progress id="progress" value="0" aria-label="Respons yang selesai dinilai"></progress>
+    </section>
+    <div class="grid">
+      <article class="box">
+        <p id="category" class="caption"></p>
+        <h2 id="question" tabindex="-1"></h2>
+        <h3 class="section">Respons AI</h3>
+        <p id="answer" class="answer"></p>
+        <h3>Jawaban acuan</h3>
+        <p id="reference" class="answer"></p>
+        <p class="hint" id="expected"></p>
+        <div class="section"><h3 id="sourceCount"></h3><div id="sources"></div></div>
+      </article>
+      <section class="box">
+        <h2>Skor dan alasan</h2>
+        <p class="hint">Jika bukti kurang, respons yang menjelaskan keterbatasannya dengan tepat dapat memperoleh skor tinggi.</p>
+        <details>
+          <summary>Panduan skor 1–5</summary>
+          <p class="hint">Gunakan skor 2 dan 4 untuk jawaban di antara dua patokan.</p>
+          <div id="guide"></div>
+        </details>
+        <div id="scores"></div>
+        <div class="section">
+          <label>Alasan penilaian
+            <textarea id="notes" rows="4" maxlength="8000" autocomplete="off" placeholder="Sebutkan klaim yang diperiksa, bukti dan halaman PDF, atau alasan bukti belum cukup."></textarea>
+          </label>
+          <small id="remaining"></small>
+        </div>
+      </section>
+    </div>
+    <nav class="box line" aria-label="Navigasi respons">
+      <button id="prev">← Sebelumnya</button>
+      <select id="jump" aria-label="Pilih respons"></select>
+      <button id="next" class="primary">Berikutnya →</button>
+    </nav>
+    <details class="box">
+      <summary>Gabungkan penilaian dua orang</summary>
+      <p class="hint">Pilih dua berkas penilaian lengkap untuk laporan yang sedang dibuka. Hasilnya dapat dipakai langsung dengan opsi <code>--reviews</code>.</p>
+      <label>Pilih kedua berkas JSON sekaligus
+        <input id="pair" type="file" multiple accept=".json,application/json">
+      </label>
+      <button id="merge" class="primary" style="margin-top:12px">Periksa dan unduh reviews.json</button>
+      <p id="mergeResult" role="status"></p>
+    </details>
+  </div>
+</main>
+<script id="validation">
+'use strict';
+const rubric = {
+  correctness: ['Ketepatan', 'Fakta utama salah atau dikarang.', 'Ada kesalahan pada sebagian fakta.', 'Fakta, angka, dan atribusi tepat.'],
+  relevance: ['Relevansi', 'Pertanyaan tidak terjawab.', 'Hanya sebagian yang relevan.', 'Seluruh pembahasan langsung menjawab pertanyaan.'],
+  completeness: ['Kelengkapan', 'Unsur utama hilang.', 'Beberapa unsur atau batasan terlewat.', 'Semua unsur yang dapat dijawab beserta batasannya dibahas.'],
+  grounding: ['Dukungan bukti', 'Klaim utama tanpa dukungan atau salah sumber.', 'Sebagian simpulan melampaui bukti.', 'Klaim sesuai sumber dan tingkat kepastian bukti.'],
+  clarity: ['Kejelasan', 'Jawaban sulit dipahami.', 'Ada bagian yang perlu diperjelas.', 'Bahasa ringkas, runtut, dan jelas membedakan sumber.']
+};
+const keys = Object.keys(rubric);
+const maxBytes = 20 * 1024 * 1024;
+function check(ok, message) { if (!ok) throw new Error(message); }
+function blank({sample_id, response_sha256}) {
+  return {sample_id, response_sha256, reviewer:'', scores:Object.fromEntries(keys.map(k => [k,null])), notes:''};
+}
+function complete(row) { return keys.every(k => row.scores[k] !== null) && row.notes.trim() !== ''; }
+async function verify(report) {
+  const samples = report?.samples;
+  check(report?.version === 1 && report.scope === 'chat_rag' && Array.isArray(samples) && samples.length && samples.length <= 1000,
+    'Pilih laporan respons chat_rag dari ai:evaluate.');
+  check(globalThis.crypto?.subtle, 'Buka formulir di peramban yang mendukung verifikasi SHA-256 untuk berkas lokal.');
+  const ids = new Set();
+  for (const sample of samples) {
+    check(typeof sample?.sample_id === 'string' && sample.sample_id.trim() && !ids.has(sample.sample_id)
+      && typeof sample.case?.question === 'string' && typeof sample.case.reference_answer === 'string'
+      && typeof sample.answer === 'string' && Array.isArray(sample.sources) && sample.sources.every(s => typeof s?.quote === 'string')
+      && Array.isArray(sample.case.expected_paper_ids), 'Laporan tidak lengkap atau memuat ID respons ganda.');
+    ids.add(sample.sample_id);
+    const {response_sha256, ...content} = sample;
+    // PHP json_encode(JSON_UNESCAPED_UNICODE) tetap mengodekan garis miring dan pemisah baris.
+    const json = JSON.stringify(content).replaceAll('/', '\\/').replaceAll('\u2028','\\u2028').replaceAll('\u2029','\\u2029');
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(json));
+    check(response_sha256 === Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2,'0')).join(''),
+      'Isi respons berubah. Gunakan laporan asli.');
+  }
+  return samples;
+}
+function validateRows(samples, input, requireComplete = false) {
+  check(Array.isArray(input) && input.length === samples.length, 'Berkas harus memuat tepat satu entri per respons.');
+  const byId = new Map(input.map(row => [row?.sample_id, row]));
+  const name = input[0]?.reviewer;
+  check(typeof name === 'string' && name.trim() && [...name].length <= 100, 'Isi nama atau kode penilai.');
+  return samples.map((sample, i) => {
+    const row = byId.get(sample.sample_id);
+    check(row && row.response_sha256 === sample.response_sha256, 'ID atau hash respons tidak sesuai dengan laporan yang dibuka.');
+    check(row.reviewer === name, 'Gunakan satu identitas penilai per berkas.');
+    check(typeof row.notes === 'string' && [...row.notes].length <= 8000, 'Catatan tidak valid.');
+    const out = blank(sample);
+    out.reviewer = name.trim();
+    out.notes = row.notes;
+    for (const k of keys) {
+      const value = row.scores?.[k];
+      check(value === null || (Number.isInteger(value) && value >= 1 && value <= 5), 'Skor harus berupa bilangan bulat 1–5.');
+      out.scores[k] = value;
+    }
+    check(!requireComplete || complete(out), 'Lengkapi lima skor dan alasan pada respons ke-' + (i+1) + '.');
+    return out;
+  });
+}
+function combine(samples, first, second) {
+  const a = validateRows(samples, first, true);
+  const b = validateRows(samples, second, true);
+  check(a[0].reviewer.toLowerCase() !== b[0].reviewer.toLowerCase(), 'Kedua berkas harus berasal dari penilai yang berbeda.');
+  return a.flatMap((row, i) => [row, b[i]]);
+}
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let samples = [], rows = [], index = 0, changed = false;
+function add(parent, tag, text = '') {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+function message(text, error = false, target = 'notice') {
+  $(target).textContent = text;
+  $(target).classList.toggle('error', error);
+  if (target === 'notice' && error) $(target).focus();
+}
+async function read(file) {
+  check(file && file.size <= maxBytes, 'Pilih berkas JSON maksimal 20 MB.');
+  const text = await file.text();
+  try { return JSON.parse(text); }
+  catch { throw new Error('JSON tidak dapat dibaca. Periksa kembali berkas Anda.'); }
+}
+function download(data, filename) {
+  const blob = new Blob([JSON.stringify(data)], {type:'application/json'});
+  check(blob.size <= maxBytes, 'Berkas melebihi batas 20 MB. Ringkas catatan sebelum mengunduh.');
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 3000);
+}
+for (const [key, [title, low, mid, high]] of Object.entries(rubric)) {
+  add($('guide'), 'strong', title);
+  add($('guide'), 'small', '1 · ' + low + '   3 · ' + mid + '   5 · ' + high);
+  const group = add($('scores'), 'div');
+  group.className = 'score';
+  group.setAttribute('role', 'radiogroup');
+  group.setAttribute('aria-label', title);
+  add(group, 'strong', title);
+  for (let n = 1; n <= 5; n++) {
+    const label = add(group, 'label');
+    const input = add(label, 'input');
+    input.type = 'radio';
+    input.name = key;
+    input.value = n;
+    input.autocomplete = 'off';
+    input.onchange = () => { rows[index].scores[key] = n; edited(); };
+    add(label, 'span', n);
+  }
+}
+function progress() {
+  const count = rows.filter(complete).length;
+  $('count').textContent = count + ' dari ' + rows.length + ' respons lengkap';
+  $('progress').max = rows.length;
+  $('progress').value = count;
+  $('unfinished').disabled = count === rows.length;
+  $('save').textContent = count === rows.length ? 'Unduh penilaian' : 'Unduh draf';
+  $('jump').options[index].textContent = optionLabel(index);
+  const row = rows[index];
+  const scored = keys.filter(k => row.scores[k] !== null).length;
+  $('remaining').textContent = scored + '/5 dimensi dinilai' + (row.notes.trim() ? ' · Alasan terisi' : ' · Alasan wajib diisi');
+}
+function optionLabel(i) {
+  return (i+1) + ' · ' + rows[i].sample_id + (complete(rows[i]) ? ' ✓' : '');
+}
+function edited() { changed = true; message(''); progress(); }
+function show(i, focus = true) {
+  index = i;
+  const sample = samples[i], row = rows[i], question = sample.case;
+  $('category').textContent = 'Respons ' + (i+1) + ' dari ' + samples.length + ' · ' + (question.category || row.sample_id);
+  $('question').textContent = question.question;
+  $('answer').textContent = sample.answer || 'Tidak ada jawaban yang diterima.';
+  $('reference').textContent = question.reference_answer;
+  $('expected').textContent = question.expected_paper_ids.length
+    ? 'ID artikel acuan · ' + question.expected_paper_ids.join(', ') : 'Acuan menyatakan bukti tidak cukup.';
+  $('sourceCount').textContent = sample.sources.length ? 'Kutipan pada respons' : 'Respons tidak menyertakan kutipan.';
+  $('sources').replaceChildren();
+  for (const source of sample.sources) {
+    const detail = add($('sources'), 'details');
+    const page = source.page_number ? ' · hlm. ' + source.page_number : '';
+    add(detail, 'summary', (source.title || 'Artikel') + ' · ID ' + (source.paper_id ?? '—') + page + ' · Potongan ' + source.chunk_id);
+    add(detail, 'blockquote', source.quote);
+  }
+  for (const radio of $('scores').querySelectorAll('input')) {
+    radio.checked = row.scores[radio.name] === Number(radio.value);
+  }
+  $('notes').value = row.notes;
+  $('prev').disabled = i === 0;
+  $('next').disabled = i === samples.length - 1;
+  $('jump').selectedIndex = i;
+  progress();
+  if (focus) $('question').focus();
+}
+function start(data, result) {
+  samples = data;
+  rows = result;
+  changed = false;
+  $('name').value = rows[0].reviewer;
+  $('jump').replaceChildren();
+  rows.forEach((row, i) => add($('jump'), 'option', optionLabel(i)));
+  $('work').hidden = false;
+  show(Math.max(0, rows.findIndex(row => !complete(row))), false);
+}
+for (const id of ['report', 'resume']) {
+  $(id).onchange = async event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file || (changed && !confirm('Ganti isian yang belum diunduh?'))) return;
+    $('report').disabled = $('resume').disabled = $('name').disabled = $('work').inert = true;
+    message('Memeriksa berkas…');
+    try {
+      const data = await read(file);
+      if (id === 'report') {
+        const verified = await verify(data);
+        start(verified, verified.map(blank));
+        $('metadata').textContent = file.name + ' · Proyek ' + data.project_id;
+        $('pair').value = '';
+        message('', false, 'mergeResult');
+        message('Hash semua respons cocok. Isi identitas atau lanjutkan berkas Anda.');
+      } else {
+        start(samples, validateRows(samples, data));
+        message('Penilaian dimuat dari berkas Anda.');
+      }
+    } catch (error) { message(error.message, true); }
+    finally {
+      $('report').disabled = $('work').inert = false;
+      $('resume').disabled = $('name').disabled = !samples.length;
+    }
+  };
+}
+$('name').oninput = () => { changed = true; };
+$('notes').oninput = () => { rows[index].notes = $('notes').value; edited(); };
+$('prev').onclick = () => show(index-1);
+$('next').onclick = () => show(index+1);
+$('jump').onchange = () => show($('jump').selectedIndex);
+$('unfinished').onclick = () => {
+  const i = rows.findIndex((row, n) => n > index && !complete(row));
+  show(i < 0 ? rows.findIndex(row => !complete(row)) : i);
+};
+$('save').onclick = () => {
+  const name = $('name').value.trim();
+  if (!name) { message('Isi nama atau kode penilai.', true); $('name').focus(); return; }
+  try {
+    const result = validateRows(samples, rows.map(row => ({...row, reviewer:name})));
+    const suffix = result.every(complete) ? '' : '-draf';
+    download(result, 'reviews-' + name.replace(/[^a-z0-9_-]/gi, '_') + suffix + '.json');
+    changed = false;
+    message('Unduhan dimulai. Simpan berkas ini untuk melanjutkan penilaian.');
+  } catch (error) { message(error.message, true); }
+};
+$('merge').onclick = async () => {
+  const files = [...$('pair').files];
+  $('merge').disabled = $('report').disabled = true;
+  try {
+    check(files.length === 2, 'Pilih tepat dua berkas penilaian.');
+    const [first, second] = await Promise.all(files.map(read));
+    const result = combine(samples, first, second);
+    download(result, 'reviews.json');
+    message('Penilaian lengkap untuk ' + samples.length + ' respons. Unduhan reviews.json dimulai.', false, 'mergeResult');
+  } catch (error) { message(error.message, true, 'mergeResult'); }
+  finally { $('merge').disabled = $('report').disabled = false; }
+};
+window.addEventListener('beforeunload', event => {
+  if (changed) { event.preventDefault(); event.returnValue = true; }
+});
+</script>
+</body>
+</html>

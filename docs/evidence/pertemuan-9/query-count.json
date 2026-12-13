@@ -1,0 +1,25 @@
+{
+    "scenario": "Controller riwayat ResearchMate, tanpa autentikasi\/routing\/render",
+    "results": [
+        {
+            "message_count": 1,
+            "log_count": 1,
+            "query_count": 3,
+            "queries": [
+                "select * from \"chat_sessions\" where \"chat_sessions\".\"project_id\" = ? and \"chat_sessions\".\"project_id\" is not null limit 1",
+                "select * from (select *, row_number() over (partition by \"research_messages\".\"chat_session_id\" order by \"id\" desc) as \"laravel_row\" from \"research_messages\" where \"research_messages\".\"chat_session_id\" in (3)) as \"laravel_table\" where \"laravel_row\" <= 100 order by \"laravel_row\"",
+                "select \"id\", \"chat_message_id\", \"tool_name\", \"status\", \"duration_ms\" from \"tool_execution_logs\" where \"tool_execution_logs\".\"chat_message_id\" in (3) order by \"id\" asc"
+            ]
+        },
+        {
+            "message_count": 50,
+            "log_count": 50,
+            "query_count": 3,
+            "queries": [
+                "select * from \"chat_sessions\" where \"chat_sessions\".\"project_id\" = ? and \"chat_sessions\".\"project_id\" is not null limit 1",
+                "select * from (select *, row_number() over (partition by \"research_messages\".\"chat_session_id\" order by \"id\" desc) as \"laravel_row\" from \"research_messages\" where \"research_messages\".\"chat_session_id\" in (3)) as \"laravel_table\" where \"laravel_row\" <= 100 order by \"laravel_row\"",
+                "select \"id\", \"chat_message_id\", \"tool_name\", \"status\", \"duration_ms\" from \"tool_execution_logs\" where \"tool_execution_logs\".\"chat_message_id\" in (3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52) order by \"id\" asc"
+            ]
+        }
+    ]
+}

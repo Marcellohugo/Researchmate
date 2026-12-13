@@ -1,6 +1,8 @@
-# Demo Akademik — Lima PDF Nyata
+# Demo ResearchMate dan arsip pengujian
 
-**Catatan historis:** hasil run 9 Oktober dicatat sebelum pemindahan seluruh AI ke Senopati. Runtime saat ini memakai chat qwen3:14b dan embeddinggemma:latest melalui gateway; PDF dan hasil lama dipertahankan. Panduan operasi terkini ada di [README](../README.md) dan [Senopati](senopati.md).
+[Langsung ke skenario FP lima menit](#demo-fp-pada-antarmuka-terkini)
+
+**Catatan historis:** hasil run 9 Oktober di bawah merupakan bukti pada konfigurasi saat itu, bukan hasil baru dari migrasi model. Runtime terkini memakai qwen3.5:2b dan qwen3-embedding:0.6b melalui container Ollama lokal. PDF dan hasil lama dipertahankan. Panduan operasi ada di [README](../README.md) dan [Qwen lokal](ollama.md).
 
 ## Tujuan dan status bukti
 
@@ -24,34 +26,31 @@ Dokumen arXiv dapat berupa preprint. Keberadaan PDF bukan bukti penelaahan sejaw
 
 Upload biasa memberi judul sementara dari nama berkas dan penulis/tahun kosong; aplikasi tidak mengarang metadata. Tabel ini berasal dari manifest persiapan. Jangan mengklaim aplikasi otomatis mengekstrak semua metadata tersebut dari PDF. Jika demonstrasi memakai metadata yang diimpor dari manifest, nyatakan langkah persiapan itu secara terpisah.
 
-## Persiapan
+## Demo FP pada antarmuka terkini
 
-1. Pasang dependensi/aset serta kedua model sesuai [README](../README.md).
-2. Mulai PostgreSQL 16, server, dan worker; pastikan token serta koneksi Senopati tersedia. Jalankan `php artisan ai:check`; perbaiki kegagalan terlebih dahulu.
-3. Pastikan PDF valid dan storage dapat ditulis. Jangan menjalankan test terhadap database pengguna.
-4. Buka [aplikasi lokal](http://127.0.0.1:8000), daftar/masuk menggunakan akun sendiri.
-5. Jelaskan bahwa inferensi saat ini memerlukan internet; mode dokumen lokal hanya membatasi penelusuran sumber.
+Siapkan aplikasi dengan **Mulai ResearchMate.cmd**. Tunggu status layanan siap, lalu masuk di [ResearchMate lokal](http://127.0.0.1:8001). Contoh ini memakai proyek 5 pada instalasi demo. Buka hasil yang sudah tersimpan agar audiens tidak perlu menunggu inferensi. Gunakan **Matikan ResearchMate.cmd** sesudah presentasi.
 
-Perangkat demo menggunakan RAM sekitar 16 GB dan RTX 3050 Ti 4 GB. Model chat `qwen3:4b`, embedding `qwen3-embedding:0.6b`, konteks 8192, dan timeout HTTP lokal 300 detik. Default 120 detik sebelumnya gagal pada analisis nyata; perubahan diikuti mulai ulang worker dan pemulihan run. Lima analisis kemudian selesai dan checkpoint per artikel dipakai kembali saat sintesis dipulihkan.
+| Waktu | Aksi yang diperlihatkan | Inti penjelasan |
+| --- | --- | --- |
+| 0:00–0:30 | Buka **Detail penelitian** di [proyek demo](http://127.0.0.1:8001/projects/5). | Apa pengaruh AI generatif pada pembelajaran dan berpikir kritis di perguruan tinggi? |
+| 0:30–1:00 | Tunjukkan **Cari OpenAlex** di bagian atas, lalu kembali ke **Koleksi literatur**. | Pratinjau belum menyimpan artikel. Peneliti dapat memasukkan artikel ke koleksi atau mengunggah PDF. Pencarian daring memerlukan internet. |
+| 1:00–1:45 | Buka **Rencana penelitian**, lalu pilih judul artikel. Tunjukkan analisis dan bukti pendukung. | Model membaca teks terindeks secara bertahap. Tunjukkan jenis artikel Naqvi di halaman pertama. Artikel opini memuat pandangan penulis. |
+| 1:45–2:30 | Bandingkan metode dan sampel Roy–Jony dan Zhang–Adnan pada [matriks](http://127.0.0.1:8001/projects/5#project-matrix). | Penelitian pertama memakai wawancara dengan 12 mahasiswa di Bangladesh. Penelitian kedua memakai kuesioner dari 320 mahasiswa. Tunjukkan sumber setiap angka. |
+| 2:30–3:30 | Buka **Tinjauan pustaka**, pilih draf, telusuri satu nomor bukti hingga ke halaman PDF. | Jelaskan hubungan antartemuan dan satu batas kesimpulan. Perlihatkan riwayat draf serta unduhan PDF dan Word. |
+| 3:30–4:10 | Buka **Percakapan**. Tanyakan “Berapa konsumsi listrik setiap peserta dalam kWh menurut koleksi ini?” | Respons yang aman menyatakan kekurangan bukti. Untuk pertanyaan faktual, periksa apakah rujukan mendukung isi jawaban. |
+| 4:10–5:00 | Perlihatkan penilaian klaim pada draf dan hasil pengujian percakapan secara terpisah. | Bedakan kecocokan teks, cakupan artikel, waktu respons, dan ketepatan makna. Dua penilai perlu memeriksa isi secara mandiri. |
 
-## Langkah presentasi
+Gunakan [protokol evaluasi](evaluation/README.md) untuk mengulang pengujian. Satu kelompok pertanyaan yang diulang mengukur konsistensi. Laporkan juga kegagalan dan jumlah penilai yang selesai. Jangan memasukkan nama atau skor simulasi.
 
-1. Buat proyek “Generative AI dan Berpikir Kritis Mahasiswa”. Isi pertanyaan di atas, topik yang sama, bahasa Indonesia, mode offline, target lima artikel, rentang tahun 2023–2026, dan tujuan membandingkan bukti serta keterbatasan.
-2. Buka pustaka dokumen dan upload kelima PDF satu per satu. Status “tersimpan dan masuk antrean” belum berarti indeks selesai.
-3. Tunggu semua dokumen `indexed`; periksa nomor halaman dan pesan error bila ada. Tunjukkan bahwa nama file, jumlah halaman, serta status berasal dari data nyata.
-4. Mulai riset multiagen dari workspace. Buka monitor untuk melihat Planner dan Discovery serta log/waktu tahap.
-5. Pada `awaiting_paper_selection`, buka literatur, tinjau rencana dan sumber, pilih lima artikel, lalu klik **Analisis artikel terpilih**.
-6. Pantau Analysis, Synthesis, ResearchGap, dan Verification. Jangan melewati failure dengan mengganti output. Jika gagal, perbaiki gateway/timeout/schema lalu lanjutkan dari tahap tersimpan.
-7. Buka matriks, coba pencarian dan urutan. Tunjukkan field tidak dilaporkan jika bukti tidak tersedia.
-8. Buka kandidat celah, perluas **Lihat bukti pendukung dan batasan**, kemudian buka sumber. Jelaskan bahwa kandidat tidak membuktikan tidak ada studi lain.
-9. Buka laporan untuk melihat status klaim: verified, unsupported, insufficient_evidence, atau perlu tinjauan. Periksa kutipan pada PDF asli; dukungan lokal tidak memverifikasi bibliografi eksternal.
-10. Pada `awaiting_approval`, tinjau sumber, keterbatasan, serta hasil verifikasi. Checkbox persetujuan adalah pengakuan tinjauan manusia; jangan menyetujuinya otomatis atas nama presenter.
-11. Setelah presenter menyetujui, status menjadi `completed`. Klik **Simpan laporan Markdown**, lalu unduh artifact privat. Jika diekspor sebelum approval, jelaskan status `awaiting_approval` dalam laporan sebagai draf.
-12. Coba chat: “Bukti apa yang menunjukkan perubahan kemampuan berpikir kritis, dan apa keterbatasannya?” Periksa ID sumber/kutipan. Tanpa sumber sah, respons harus mengakui keterbatasan bukti.
+Pada proyek baru, pilih beberapa artikel yang PDF-nya sudah terindeks, lalu jalankan analisis pilihan. Setelah selesai, periksa hasil setiap artikel sebelum membuat draf. Bila koleksi berubah, perbarui draf agar cakupannya sesuai dengan sumber terbaru. Riwayat menyimpan versi sebelumnya.
+
+## Konteks pengujian historis
+
+Lima PDF pada catatan 9 Oktober berbeda dari empat PDF proyek demo FP. Perangkat uji historis memiliki RAM sekitar 16 GB dan RTX 3050 Ti 4 GB. Konteks saat itu 8192 token dan batas waktu HTTP 300 detik. Alur enam agen dalam catatan lama menggambarkan pengujian saat itu.
 
 ## Batas yang harus dijelaskan
 
-`AnalysisAgent` membaca maksimal **12 chunk pertama per artikel**, sedangkan chat menggunakan retrieval atas seluruh indeks yang cocok model/dimensinya. `full_text` menunjukkan PDF tersedia, bukan bahwa model membaca setiap halaman. Hasil yang bergantung pada bagian akhir, tabel, atau angka perlu diperiksa langsung. OCR belum tersedia. Konteks dan koleksi terbatas tidak mendukung klaim universal tentang seluruh literatur.
+`AnalysisAgent` membaca seluruh teks PDF terindeks melalui batch maksimal **12 chunk atau 14.400 karakter**. Chat mengambil cuplikan relevan dari Qdrant. Sintesis/celah mandiri memakai sumber pilihan atau analisis tersimpan dengan batas masukan 40.000 karakter. Hasil, tabel, dan angka tetap perlu diperiksa langsung. OCR belum tersedia. Konteks dan koleksi terbatas tidak mendukung klaim universal tentang seluruh literatur.
 
 Metadata upload dapat tetap berupa nama file, dan bibliografi offline belum diverifikasi eksternal. Model kecil dapat gagal schema atau menghasilkan sintesis yang perlu revisi; aplikasi menyimpan error dan status bukti tanpa hasil sukses buatan.
 

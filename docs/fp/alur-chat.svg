@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="754" viewBox="0 0 1080 754" role="img" aria-label="Jalur percakapan berbasis dokumen proyek" font-family="Arial, sans-serif">
+<title>Jalur percakapan berbasis dokumen proyek</title>
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+<path d="M0 0 L10 5 L0 10Z" fill="#51759E"/>
+</marker>
+</defs>
+<rect width="1080" height="754" fill="white"/>
+<rect x="12" y="12" width="1056" height="83" rx="12" fill="#153963" stroke="#153963" stroke-width="2"/>
+<text x="540" y="45" text-anchor="middle" font-size="24" font-weight="700" fill="white">1   Pertanyaan masuk melalui Livewire</text>
+<text x="540" y="76" text-anchor="middle" font-size="21" font-weight="400" fill="white">Laravel memeriksa akses dan panjang pesan, lalu menyimpan pertanyaan dan jawaban tertunda.</text>
+<path d="M540 95 V129" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round" marker-end="url(#ar)"/>
+<rect x="12" y="133" width="1056" height="112" rx="12" fill="#F3F7FD" stroke="#BCD2EE" stroke-width="2"/>
+<text x="540" y="166" text-anchor="middle" font-size="24" font-weight="700" fill="#1B57AC">2   Worker mencari cuplikan PDF</text>
+<text x="540" y="197" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">Ollama membentuk vektor pertanyaan. Qdrant mengurutkan kandidat. PostgreSQL memeriksa</text>
+<text x="540" y="226" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">kepemilikan dan membaca ulang isi PDF terindeks. Aplikasi mencatat retrieve_document_chunks.</text>
+<path d="M540 245 V276 H320 V311" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round" marker-end="url(#ar)"/>
+<path d="M540 276 H863 V311" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round" marker-end="url(#ar)"/>
+<rect x="12" y="315" width="615" height="112" rx="12" fill="#F3F7FD" stroke="#BCD2EE" stroke-width="2"/>
+<text x="319.5" y="348" text-anchor="middle" font-size="24" font-weight="700" fill="#1B57AC">Ada cuplikan</text>
+<text x="319.5" y="379" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">Model menerima pertanyaan dan teks sumber.</text>
+<text x="319.5" y="408" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">Keluaran berupa jawaban, status bukti dan ID.</text>
+<rect x="660" y="315" width="408" height="112" rx="12" fill="#FFF6ED" stroke="#EFCAAD" stroke-width="2"/>
+<text x="864" y="348" text-anchor="middle" font-size="24" font-weight="700" fill="#964517">Tidak ada cuplikan</text>
+<text x="864" y="379" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">Sistem mencatat bukti kurang</text>
+<text x="864" y="408" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">tanpa memanggil model chat.</text>
+<path d="M320 427 V466" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round" marker-end="url(#ar)"/>
+<rect x="12" y="470" width="615" height="112" rx="12" fill="#F3F7FD" stroke="#BCD2EE" stroke-width="2"/>
+<text x="319.5" y="503" text-anchor="middle" font-size="24" font-weight="700" fill="#1B57AC">3   Pemeriksaan bukti</text>
+<text x="319.5" y="534" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">ID harus berasal dari cuplikan yang dikirim.</text>
+<text x="319.5" y="563" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">Server memeriksa angka dan sumber pembanding.</text>
+<path d="M627 526 H656" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round" marker-end="url(#ar)"/>
+<rect x="660" y="470" width="408" height="112" rx="12" fill="#FFF6ED" stroke="#EFCAAD" stroke-width="2"/>
+<text x="864" y="503" text-anchor="middle" font-size="24" font-weight="700" fill="#964517">Jika ada ketidaksesuaian</text>
+<text x="864" y="534" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">Satu kesempatan koreksi. Jika</text>
+<text x="864" y="563" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">tetap gagal, jawaban ditahan.</text>
+<path d="M320 582 V623" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round" marker-end="url(#ar)"/>
+<path d="M865 582 V605 H320 V623" fill="none" stroke="#51759E" stroke-width="3" stroke-linejoin="round" marker-end="url(#ar)"/>
+<rect x="12" y="627" width="1056" height="112" rx="12" fill="#ECF8F5" stroke="#9FCFC6" stroke-width="2"/>
+<text x="540" y="660" text-anchor="middle" font-size="24" font-weight="700" fill="#07645E">4   Simpan jawaban dan tampilkan sumber</text>
+<text x="540" y="691" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">Server mencocokkan kembali teks, proyek, dokumen dan halaman sebelum menyimpan hasil.</text>
+<text x="540" y="720" text-anchor="middle" font-size="21" font-weight="400" fill="#132F50">Log generate_research_answer menempel pada pesan asisten yang sama.</text>
+</svg>

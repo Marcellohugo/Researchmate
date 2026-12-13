@@ -69,4 +69,4 @@ Jika tabel belum ditemukan, periksa database aktif lalu jalankan migrasi. `403` 
 - [x] Data privat dan metadata global mempunyai siklus hidup berbeda.
 - [ ] Ulangi pengujian pada komputer tujuan mengikuti `testing.md`.
 
-Fase berikutnya: [integrasi Senopati](phase-3.md).
+Fase berikutnya: [integrasi Qwen lokal](phase-3.md).

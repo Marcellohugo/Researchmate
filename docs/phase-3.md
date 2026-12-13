@@ -1,65 +1,21 @@
-# Fase 3 — Gateway Senopati
+# Fase 3 — Integrasi Qwen lokal
 
-## 1. Tujuan fase
+Dokumentasi runtime diperbarui pada 27 Oktober 2026. Integrasi gateway terdahulu diganti oleh Ollama lokal. Panduan operasional ada di [Qwen lokal](ollama.md).
 
-Menghubungkan chat, agen, dan embedding ke gateway Senopati ITS tanpa model AI lokal.
+## Kontrak layanan
 
-## 2. Keputusan arsitektur
+[OllamaService](../app/Services/AI/OllamaService.php) memakai Laravel HTTP Client untuk chat, JSON terstruktur, tool calling, embedding, daftar model, dan pemeriksaan koneksi. Model awal ialah `qwen3.5:2b` dan `qwen3-embedding:0.6b`. URL service internal Docker dikonfigurasi melalui `OLLAMA_URL`; aplikasi tidak memakai token AI eksternal atau fallback remote.
 
-Satu SenopatiService memakai Laravel HTTP Client, endpoint HTTPS tetap, Bearer token, TLS aktif, dan redirect nonaktif. Keluaran JSON schema divalidasi di PHP; perbaikan dibatasi. Tool calling mempertahankan ID respons dan argumen tervalidasi.
+JSON divalidasi dengan [JsonSchemaValidator](../app/Services/AI/JsonSchemaValidator.php), termasuk batas perbaikan. Tool call diperiksa sebelum eksekusi. Embedding harus memiliki jumlah/indeks yang sesuai, nilai finite, norma bukan nol, serta dimensi konsisten. Error tidak diteruskan mentah sebagai respons pengguna.
 
-## 3. Perintah instalasi
+## Konfigurasi dan pemeriksaan
 
-```powershell
-composer install
-php artisan config:clear
-php artisan ai:check
-```
-
-Isi token, model chat qwen3:14b, dan model embedding embeddinggemma:latest di .env. Tidak perlu memasang runtime AI atau mengunduh model.
-
-## 4. Berkas yang dibuat atau diubah
-
-- [SenopatiService](../app/Services/AI/SenopatiService.php), [JsonSchemaValidator](../app/Services/AI/JsonSchemaValidator.php).
-- [Config](../config/ai.php), [contoh env](../.env.example), [pengaturan](../resources/views/research/settings.blade.php).
-- [Health command](../app/Console/Commands/AiHealthCommand.php), [test layanan](../tests/Feature/SenopatiServiceTest.php), [test nyata](../tests/Feature/SenopatiIntegrationTest.php).
-
-## 5. Kode sumber lengkap
-
-Berkas pada bagian 4 memuat implementasi lengkap: chat, structuredChat, generateEmbedding(s), listModels, checkConnection, validasi respons, dan penanganan HTTP/timeout tanpa membocorkan token.
-
-## 6. Perubahan konfigurasi
-
-SENOPATI_API_KEY, SENOPATI_CHAT_MODEL, SENOPATI_EMBED_MODEL, dan SENOPATI_TIMEOUT. AI_MAX_RETRIES membatasi perbaikan JSON. Model dan timeout dapat diubah tanpa source; restart worker setelah perubahan. [Panduan gateway](senopati.md) menjelaskan konfigurasi.
-
-## 7. Perubahan database
-
-Tidak ada tabel konfigurasi token. Model serta dimensi dicatat pada chunk; analisis mencatat model chat. Token hanya di environment privat. Model embedding yang diuji menghasilkan 768 dimensi; kode memvalidasi panjang sebenarnya.
-
-## 8. Perintah pengujian
+`OLLAMA_CHAT_MODEL`, `OLLAMA_EMBED_MODEL`, dan `OLLAMA_TIMEOUT` menentukan model serta batas tunggu. Setelah perubahan, bersihkan cache dan restart worker. `ai:check` memeriksa koneksi, model, embedding nyata, dan penyimpanan vektor. Pergantian model embedding memerlukan indeks ulang dokumen; PDF asli tetap dipertahankan.
 
 ```powershell
-php vendor/bin/phpunit tests/Feature/SenopatiServiceTest.php
-$env:RUN_SENOPATI_TESTS = '1'
-php vendor/bin/phpunit --group senopati
-Remove-Item Env:RUN_SENOPATI_TESTS
+docker compose exec --user www-data app php artisan ai:check
+docker compose --profile test run --rm tests php vendor/bin/phpunit tests/Feature/OllamaServiceTest.php
+docker compose --profile test run --rm -e RUN_OLLAMA_TESTS=1 tests php vendor/bin/phpunit --group ollama
 ```
 
-Grup senopati memakai gateway nyata dan kuota; jalankan hanya dengan token yang tersedia. Test standar memakai HTTP mock.
-
-## 9. Hasil yang diharapkan
-
-Pengaturan menampilkan model chat/embedding gateway dan kesehatan koneksi. ai:check memeriksa embedding sebenarnya serta kolom vector. Kegagalan menghasilkan pesan/status gagal, tanpa fallback ke AI lokal.
-
-## 10. Pemecahan masalah
-
-401/403: token/izin kelompok. 429: batas penggunaan gateway; tunggu sebelum melanjutkan. Timeout: internet atau layanan gateway. JSON gagal: lihat batas percobaan dan feedback. Pergantian embedding: indeks ulang sebelum retrieval.
-
-## 11. Checklist penyelesaian
-
-- [x] Chat, embedding, daftar model, schema, dan tool calling terhubung ke gateway.
-- [x] Token tidak ditampilkan dan endpoint tidak dapat diarahkan model ke host lain.
-- [x] Tidak ada runtime AI lokal pada aplikasi atau startup.
-- [x] Test mock dan test gateway nyata opsional tersedia.
-
-Fase berikutnya: [PDF dan RAG](phase-4.md).
+Test standar memakai HTTP mock. Grup `ollama` membutuhkan server/model lokal dan memproses inferensi nyata. Tidak ada angka hasil pengujian baru yang disimpulkan dari perubahan dokumentasi ini. Lihat [cakupan dan bukti pengujian](testing.md).

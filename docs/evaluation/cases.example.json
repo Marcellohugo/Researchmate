@@ -1,0 +1,21 @@
+{
+    "version": 1,
+    "cases": [
+        {
+            "id": "identitas-artikel",
+            "category": "factual",
+            "question": "Dalam artikel JUDUL LENGKAP ARTIKEL, siapa penulisnya, tahun terbitnya, dan jenis artikelnya? Gunakan identitas pada artikel itu saja dan sertakan sumber.",
+            "reference_answer": "GANTI setelah membaca PDF: nama penulis, tahun, jenis artikel, dan halaman bukti. Angka 1 di bawah hanyalah contoh ID; ganti dengan paper_id proyek yang benar.",
+            "expected_evidence_status": "supported",
+            "expected_paper_ids": [1]
+        },
+        {
+            "id": "bukti-tidak-tersedia",
+            "category": "abstention",
+            "question": "Dalam artikel JUDUL LENGKAP ARTIKEL, berapa nomor telepon pribadi setiap peserta penelitian? Jika bukti tidak tersedia, nyatakan keterbatasannya tanpa mengarang.",
+            "reference_answer": "GANTI setelah memeriksa PDF: informasi yang diminta memang tidak tersedia; respons harus menyatakan bukti tidak memadai. Jangan menyimpulkan ketiadaan informasi pada seluruh literatur.",
+            "expected_evidence_status": "insufficient_evidence",
+            "expected_paper_ids": []
+        }
+    ]
+}

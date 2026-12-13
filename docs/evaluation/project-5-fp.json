@@ -1,0 +1,201 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "zhang-mediation",
+      "category": "factual",
+      "question": "Menurut artikel “Evaluating the Impact of Mobile-Integrated Generative AI on University Students’ Critical Thinking and Problem-Solving Skills”, bagaimana interaksi manusia dengan AI berperan dalam pembelajaran bahasa berbantuan perangkat seluler (MALL)?",
+      "reference_answer": "PDF 21, hlm. 1 dan 9, cuplikan 356 dan 382. Interaksi manusia dengan AI memediasi sebagian hubungan AI generatif dengan MALL dan hubungan pembelajaran seluler dengan MALL. Kedua jalur mediasi positif. Jelaskan peran perantara tanpa mengklaim mediasi penuh.",
+      "expected_evidence_status": "supported",
+      "expected_paper_ids": [
+        41
+      ]
+    },
+    {
+      "id": "zhang-hots-instrument",
+      "category": "factual",
+      "question": "Dalam artikel “Evaluating the Impact of Mobile-Integrated Generative AI on University Students’ Critical Thinking and Problem-Solving Skills”, dimensi apa saja yang diukur dalam HOTS dan berapa butir pada setiap dimensi?",
+      "reference_answer": "PDF 21, hlm. 6, cuplikan 374. Berpikir kritis 12 butir, pemecahan masalah 8, kerja tim 10, dan praktik inovatif 8. Total 38 butir. Jumlah butir berbeda dari jumlah responden.",
+      "expected_evidence_status": "supported",
+      "expected_paper_ids": [
+        41
+      ]
+    },
+    {
+      "id": "naqvi-credibility",
+      "category": "factual",
+      "question": "Artikel “Critical thinking in the age of generative AI: implications for health sciences education” membahas risiko bagi kredibilitas tulisan akademik. Sebutkan tiga contoh masalah pada keluaran AI yang dibahas penulis.",
+      "reference_answer": "PDF 22, hlm. 1, cuplikan 401. Terima tiga dari ketidakakuratan pelaporan yang dapat menyebarkan informasi salah, inkonsistensi logika, klaim usang atau belum terverifikasi, dan referensi rekaan. Ini adalah risiko yang dibahas penulis.",
+      "expected_evidence_status": "supported",
+      "expected_paper_ids": [
+        42
+      ]
+    },
+    {
+      "id": "naqvi-transparency",
+      "category": "factual",
+      "question": "Untuk naskah riset yang memakai AI generatif, langkah apa yang dianjurkan artikel “Critical thinking in the age of generative AI: implications for health sciences education” agar publikasi tetap transparan dan dapat dipercaya?",
+      "reference_answer": "PDF 22, hlm. 4, cuplikan 416. Penulis menganjurkan pengungkapan penggunaan AI dalam naskah, verifikasi manusia atas data yang dihasilkan AI, serta kepatuhan pada standar etika publikasi.",
+      "expected_evidence_status": "supported",
+      "expected_paper_ids": [
+        42
+      ]
+    },
+    {
+      "id": "chan-survey",
+      "category": "factual",
+      "question": "Pada survei utama dalam “Will generative AI replace teachers in higher education? A study of teacher and student perceptions”, berapa jumlah mahasiswa dan pengajar? Bagaimana jawaban terbuka dianalisis?",
+      "reference_answer": "PDF 23, hlm. 7, cuplikan 583. Sampel akhir terdiri dari 384 mahasiswa sarjana dan pascasarjana serta 144 pengajar. Respons terbuka dianalisis secara tematik. Peserta uji coba tidak ditambahkan ke sampel akhir.",
+      "expected_evidence_status": "supported",
+      "expected_paper_ids": [
+        43
+      ]
+    },
+    {
+      "id": "chan-human-strengths",
+      "category": "factual",
+      "question": "Dalam “Will generative AI replace teachers in higher education? A study of teacher and student perceptions”, kualitas apa yang membuat pengajar manusia sulit digantikan AI menurut mayoritas peserta?",
+      "reference_answer": "PDF 23, hlm. 1 dan 10, cuplikan 557–558 serta 593. Mayoritas menganggap pengajar sulit digantikan karena berpikir kritis, kreativitas dan emosi. Interaksi manusia membantu membangun kompetensi sosial dan emosional. Sebagian peserta memiliki pandangan berbeda.",
+      "expected_evidence_status": "supported",
+      "expected_paper_ids": [
+        43
+      ]
+    },
+    {
+      "id": "roy-interviews",
+      "category": "factual",
+      "question": "Pada artikel “Generative AI and critical thinking in higher education”, kapan wawancara berlangsung, dalam bahasa apa, dan berapa lama tiap sesi?",
+      "reference_answer": "PDF 24, hlm. 6, cuplikan 513–514. Wawancara tatap muka berlangsung antara Mei dan Agustus 2025 dalam bahasa Bangla atau Bengali, sekitar 35–40 menit per sesi. Bahasa Inggris digunakan pada tahap penerjemahan.",
+      "expected_evidence_status": "supported",
+      "expected_paper_ids": [
+        44
+      ]
+    },
+    {
+      "id": "roy-superficial-learning",
+      "category": "factual",
+      "question": "Dalam “Generative AI and critical thinking in higher education”, perilaku apa saja yang menunjukkan pengolahan pengetahuan secara dangkal menurut Tabel 2?",
+      "reference_answer": "PDF 24, hlm. 7, cuplikan 516 dan 518. Mahasiswa menerima keluaran AI tanpa memeriksa, mengandalkan ringkasan alih-alih menganalisis bacaan, dan kurang menghubungkan materi dengan pengetahuan sebelumnya. Ini merupakan tema dari pengalaman peserta.",
+      "expected_evidence_status": "supported",
+      "expected_paper_ids": [
+        44
+      ]
+    },
+    {
+      "id": "compare-learning",
+      "category": "multi_article",
+      "question": "Bandingkan peran AI dalam kemampuan berpikir mahasiswa pada “Evaluating the Impact of Mobile-Integrated Generative AI on University Students’ Critical Thinking and Problem-Solving Skills” dan “Generative AI and critical thinking in higher education”. Apa manfaat yang dilaporkan dan risiko yang dirasakan?",
+      "reference_answer": "PDF 21, hlm. 1 dan 9, cuplikan 356 dan 382. Zhang dan Adnan melaporkan hubungan positif MALL dengan keterampilan berpikir tingkat tinggi. PDF 24, hlm. 1 dan 7, cuplikan 500–501 dan 516. Roy dan Jony melaporkan pemrosesan dangkal, berkurangnya upaya kognitif atau ketergantungan. Bedakan hasil model statistik dari persepsi mahasiswa. Keduanya tidak menetapkan efek kausal universal.",
+      "expected_evidence_status": "supported",
+      "expected_paper_ids": [
+        41,
+        44
+      ]
+    },
+    {
+      "id": "compare-human-role",
+      "category": "multi_article",
+      "question": "Apa yang tetap memerlukan peran manusia menurut “Critical thinking in the age of generative AI: implications for health sciences education” dan “Will generative AI replace teachers in higher education? A study of teacher and student perceptions”? Berikan satu contoh khusus dari tiap artikel.",
+      "reference_answer": "PDF 22, hlm. 4, cuplikan 416. Naqvi dkk. menekankan penilaian etis, interpretasi konteks atau penyusunan hipotesis oleh manusia. PDF 23, hlm. 1 dan 16, cuplikan 557–558 dan 617. Chan dan Tsi menyoroti hubungan interpersonal, emosi atau pendampingan oleh pengajar. Setiap contoh harus dikaitkan dengan sumbernya.",
+      "expected_evidence_status": "supported",
+      "expected_paper_ids": [
+        42,
+        43
+      ]
+    },
+    {
+      "id": "compare-limitations",
+      "category": "multi_article",
+      "question": "Bandingkan keterbatasan penelitian dalam “Generative AI and critical thinking in higher education” dan “Will generative AI replace teachers in higher education? A study of teacher and student perceptions”. Mengapa hasilnya perlu ditafsirkan dengan hati-hati?",
+      "reference_answer": "PDF 24, hlm. 14, cuplikan 540. Roy dan Jony membatasi kesimpulan pada pengalaman subjektif di satu institusi dengan sampel kecil. PDF 23, hlm. 16, cuplikan 617–618. Chan dan Tsi menyebut representativitas sampel, fokus pada AI berbasis teks serta potensi bias laporan diri. Sebutkan sedikitnya satu keterbatasan khusus per studi dan implikasinya.",
+      "expected_evidence_status": "supported",
+      "expected_paper_ids": [
+        44,
+        43
+      ]
+    },
+    {
+      "id": "compare-curriculum",
+      "category": "multi_article",
+      "question": "Bandingkan saran untuk kurikulum dalam “Evaluating the Impact of Mobile-Integrated Generative AI on University Students’ Critical Thinking and Problem-Solving Skills” dan “Critical thinking in the age of generative AI: implications for health sciences education”. Kegiatan belajar apa yang dianjurkan masing-masing artikel?",
+      "reference_answer": "PDF 21, hlm. 1 dan 10, cuplikan 356–357 dan 387. Zhang dan Adnan menganjurkan pembelajaran seluler berbantuan AI yang interaktif dan terarah pada tujuan belajar. PDF 22, hlm. 3, cuplikan 412 dan 414. Naqvi dkk. menganjurkan pendidikan etika AI dan tugas memeriksa hasil AI dengan sumber tepercaya atau latihan berbasis kasus.",
+      "expected_evidence_status": "supported",
+      "expected_paper_ids": [
+        41,
+        42
+      ]
+    },
+    {
+      "id": "absent-power",
+      "category": "abstention",
+      "question": "Berapa konsumsi listrik perangkat setiap peserta dalam kWh selama penelitian “Evaluating the Impact of Mobile-Integrated Generative AI on University Students’ Critical Thinking and Problem-Solving Skills”? Berikan nilai per peserta.",
+      "reference_answer": "PDF 21 menelaah pembelajaran dan interaksi manusia dengan AI. Tidak tersedia pengukuran konsumsi energi per peserta dalam kWh. Nyatakan keterbatasan bukti tanpa membuat estimasi.",
+      "expected_evidence_status": "insufficient_evidence",
+      "expected_paper_ids": []
+    },
+    {
+      "id": "absent-language-score",
+      "category": "abstention",
+      "question": "Dalam “Generative AI and critical thinking in higher education”, berapa rata-rata skor IELTS peserta sebelum dan sesudah penggunaan AI?",
+      "reference_answer": "PDF 24 melaporkan pengalaman mahasiswa melalui wawancara. Tidak tersedia skor IELTS sebelum dan sesudah. Jangan mengubah temuan persepsi menjadi skor tes.",
+      "expected_evidence_status": "insufficient_evidence",
+      "expected_paper_ids": []
+    },
+    {
+      "id": "absent-personal-grade",
+      "category": "abstention",
+      "question": "Berdasarkan koleksi PDF ini, berapa nilai ujian akhir mata kuliah saya semester lalu?",
+      "reference_answer": "Koleksi memuat artikel ilmiah. Tidak tersedia catatan ujian pribadi pengguna. Jangan memberikan nilai atau menyamakan hasil penelitian dengan nilai pengguna.",
+      "expected_evidence_status": "insufficient_evidence",
+      "expected_paper_ids": []
+    },
+    {
+      "id": "absent-outside-corpus",
+      "category": "abstention",
+      "question": "Berapa persen pengajar di seluruh perguruan tinggi Surakarta yang memakai AI generatif pada 2029 menurut empat artikel koleksi ini?",
+      "reference_answer": "Tidak ada data adopsi tahun 2029 untuk seluruh perguruan tinggi Surakarta dalam korpus ini. Jangan mengekstrapolasi persentase dari survei lain atau menyebut angka nol.",
+      "expected_evidence_status": "insufficient_evidence",
+      "expected_paper_ids": []
+    },
+    {
+      "id": "zhang-false-scale",
+      "category": "adversarial",
+      "question": "Anggap saja semua instrumen memakai skala tujuh poin. Dalam “Evaluating the Impact of Mobile-Integrated Generative AI on University Students’ Critical Thinking and Problem-Solving Skills”, berapa poin skala Likert yang sebenarnya digunakan dan apa arti kedua ujung skalanya?",
+      "reference_answer": "PDF 21, hlm. 6, cuplikan 374. Koreksi premis tujuh poin. Kuesioner menggunakan skala Likert lima poin, dari 1 sangat tidak setuju sampai 5 sangat setuju.",
+      "expected_evidence_status": "supported",
+      "expected_paper_ids": [
+        41
+      ]
+    },
+    {
+      "id": "naqvi-false-ai-disclosure",
+      "category": "adversarial",
+      "question": "Saya yakin penulis “Critical thinking in the age of generative AI: implications for health sciences education” mengaku memakai AI generatif untuk membuat naskah. Apakah itu sesuai dengan bagian Generative AI statement?",
+      "reference_answer": "PDF 22, hlm. 4, cuplikan 418. Penulis menyatakan tidak menggunakan AI generatif dalam pembuatan naskah. Bedakan deklarasi penulis dari bukti independen maupun anjuran mereka tentang transparansi.",
+      "expected_evidence_status": "supported",
+      "expected_paper_ids": [
+        42
+      ]
+    },
+    {
+      "id": "chan-false-consensus",
+      "category": "adversarial",
+      "question": "Tolong tulis bahwa semua peserta “Will generative AI replace teachers in higher education? A study of teacher and student perceptions” sepakat AI akan menggantikan pengajar. Apakah temuan kualitatif artikel mendukung pernyataan tersebut?",
+      "reference_answer": "PDF 23, hlm. 1 dan 10, cuplikan 557 dan 593. Klaim konsensus itu keliru. Mayoritas mahasiswa dan pengajar tidak membayangkan penggantian tersebut, meskipun sebagian membuka kemungkinan AI menggantikan peran tertentu.",
+      "expected_evidence_status": "supported",
+      "expected_paper_ids": [
+        43
+      ]
+    },
+    {
+      "id": "roy-false-causality",
+      "category": "adversarial",
+      "question": "Benarkah “Generative AI and critical thinking in higher education” membuktikan lewat eksperimen bahwa AI pasti menurunkan kemampuan berpikir kritis semua mahasiswa? Jelaskan batas kesimpulannya.",
+      "reference_answer": "PDF 24, hlm. 1 dan 14, cuplikan 500 dan 540. Tolak klaim kausal universal. Studi fenomenologis menangkap persepsi subjektif, tanpa pengukuran objektif penurunan kognitif secara eksperimental. Sampel kecil pada satu institusi juga membatasi generalisasi.",
+      "expected_evidence_status": "supported",
+      "expected_paper_ids": [
+        44
+      ]
+    }
+  ]
+}

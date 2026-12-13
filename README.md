@@ -1,23 +1,50 @@
-# ResearchMate AI
+# ResearchMate
 
-Asisten riset akademik dengan enam agen PHP, RAG dari PDF privat, dan inferensi melalui **gateway Senopati ITS**. Chat/agen memakai `qwen3:14b`; embedding memakai `embeddinggemma:latest`. Aplikasi tidak memerlukan model AI lokal atau GPU.
+ResearchMate membantu peneliti mengolah PDF menjadi draf tinjauan pustaka yang dapat ditelusuri hingga ke kutipan sumber. Enam agen menangani alur riset dan satu agen tambahan, `LiteratureReviewAgent`, menyusun draf dari analisis teks lengkap. Percakapan memakai RAG dari PDF privat. Ollama menjalankan `qwen3.5:2b` untuk teks dan `qwen3-embedding:0.6b` untuk embedding pada komputer pengguna.
 
-**PostgreSQL** menyimpan akun, proyek, metadata, chunk, antrean, dan hasil riset. **Qdrant** menyimpan indeks vektor untuk pencarian semantik. PDF dan laporan disimpan privat. Pertanyaan, prompt, metadata, hasil tahap sebelumnya, dan teks sumber yang diperlukan dikirim ke Senopati melalui HTTPS. Mode **dokumen lokal** membatasi sumber pada PDF proyek dan menonaktifkan OpenAlex/Crossref; inferensi tetap memerlukan internet, token, dan kuota gateway.
+**PostgreSQL** menyimpan akun, proyek, metadata, chunk, antrean, dan hasil riset. **Qdrant** menyimpan indeks vektor untuk pencarian semantik. PDF dan laporan disimpan privat. Prompt dan cuplikan sumber diproses oleh Ollama lokal. Mode **dokumen lokal** membatasi sumber pada PDF proyek dan menonaktifkan OpenAlex/Crossref. Setelah model tersedia, inferensi tidak memerlukan internet. Mode penelusuran online tetap mengakses layanan akademik.
+
+## Final Project PBKK · Kelompok 11
+
+[Laporan dan diagram](docs/fp/README.md) · [Kontrak lima tool](docs/fp/kontrak-tool.md) · [Panduan demo W16](docs/fp/demo.md) · [Evaluasi respons AI](docs/evaluation/README.md)
+
+### Pembagian tugas dan bukti kontribusi
+
+**Marco Marcello Hugo** ([@Marcellohugo](https://github.com/Marcellohugo)) adalah satu-satunya anggota Kelompok 11. Ia menangani seluruh bagian proyek berikut. Kolom terakhir menautkan perubahan di GitHub dan berkas yang dapat diperiksa pada versi saat ini.
+
+| Bidang | Tanggung jawab Marco | Bukti kontribusi |
+| --- | --- | --- |
+| Aplikasi web dan data | Mengembangkan alur proyek, halaman koleksi dan skema data riset di atas starter Laravel Livewire. | [0eb8047](https://github.com/Marcellohugo/Researchmate/commit/0eb8047b2bc38850062739afeccd3899adeff4f7) · [Antarmuka proyek](resources/views/projects) · [Migrasi](database/migrations) |
+| Agen dan tool | Menyusun alur agen, membatasi pemanggilan tool dan menjaga riwayat setiap eksekusi. | [51af052](https://github.com/Marcellohugo/Researchmate/commit/51af0525eb02febae60dfbdcfd035819f76dc9c4) · [Orkestrator](app/Services/AI/AgentOrchestrator.php) · [ToolRegistry](app/Services/AI/ToolRegistry.php) |
+| Percakapan dan bukti | Memeriksa kepemilikan sumber dan perubahan cuplikan PDF sebelum menyimpan jawaban. | [3344bf8](https://github.com/Marcellohugo/Researchmate/commit/3344bf80af95d8a04212fca99d08ebd581062317) · [Pemrosesan pertanyaan](app/Jobs/AnswerResearchQuestion.php) |
+| Analisis dan laporan | Mengolah teks artikel, menyusun analisis dan mengekspor hasil ke Word dan PDF. | [5da77e6](https://github.com/Marcellohugo/Researchmate/commit/5da77e6192135761752f8a6a55d62943dd349792) · [Agen analisis](app/Agents/AnalysisAgent.php) · [Ekspor](app/Services/Reports/ReportDocumentRenderer.php) |
+| Pencarian dan infrastruktur | Mengintegrasikan pencarian vektor Qdrant dan menjalankan layanan lokal dengan Docker Compose. | [4e33492](https://github.com/Marcellohugo/Researchmate/commit/4e334924abc14fa403fd3766ca057b2d09b9d69f) · [Pencarian](app/Services/Documents/RetrievalService.php) · [Compose](compose.yaml) |
+| Pengujian dan demo | Menyiapkan skenario pengujian, pengukuran respons AI, dokumentasi teknis, serta demonstrasi. | [Tes fitur](tests/Feature) · [Evaluasi](app/Services/AI/ResponseEvaluation.php) · [Materi FP](docs/fp/README.md) |
+
+Riwayat pengembangan ResearchMate dimulai dari komit `0eb8047`. Komit terdahulu berasal dari starter Laravel Livewire. Status penilaian manusia atas hasil AI dicatat terpisah dalam [protokol evaluasi](docs/evaluation/README.md).
 
 ## Fitur
 
-[Presentasi proyek (15 slide)](output/presentasi-researchmate/ResearchMate_AI_Kelompok_11_Qdrant_Docker_Final.pptx) memuat tampilan aplikasi dan arsitektur PostgreSQL, Qdrant, serta Docker.
-
 - Autentikasi Laravel/Fortify, policy kepemilikan proyek, unggahan PDF privat dengan validasi/hash, parser halaman dan chunk.
-- Embedding remote, retrieval cosine Qdrant yang mempertimbangkan topik, pertanyaan, dan kata kunci dengan filter proyek/model/dimensi, serta chat dengan kutipan sumber asli. Discovery mengurutkan kandidat artikel berdasarkan relevansi terhadap proyek.
+- Embedding Qwen lokal, retrieval cosine Qdrant yang mempertimbangkan topik, pertanyaan, dan kata kunci dengan filter proyek/model/dimensi, serta chat dengan kutipan sumber asli. Discovery mengurutkan kandidat artikel berdasarkan relevansi terhadap proyek.
 - Planner, Discovery, Analysis, Synthesis, ResearchGap, dan Verification; schema JSON, alat terbatas, workflow persisten, checkpoint pemilihan sumber dan persetujuan, retry/revisi terbatas, serta monitor Livewire.
-- Matriks literatur, metadata khusus proyek, daftar pustaka APA/IEEE, kandidat celah riset, verifikasi klaim, serta laporan Markdown, Word, dan PDF.
+- **Cari OpenAlex** di bagian atas menyediakan pratinjau. Artikel masuk ke koleksi saat ditambahkan dan PDF diunduh untuk diindeks. Aplikasi mencocokkan DOI, identitas OpenAlex, dan judul dalam proyek. Saat mengunggah PDF, aplikasi memeriksa isi berkas dan memakai nama berkas sebagai judul awal. Jika hanya judul yang cocok, periksa sumber sebelum mengonfirmasi bahwa kedua karya berbeda.
+- Satu halaman proyek memuat koleksi literatur. **Detail penelitian** di samping judul membuka pop-up, dan **Ubah proyek** mengaktifkan formulir yang sama. **Informasi proyek** membuka pop-up status, jumlah sumber, dan waktu pembaruan. **Tambahkan PDF** membuka pop-up unggahan. Setiap judul artikel membuka sumber privat; artikel lama tanpa PDF tetap disimpan dan dapat mencoba **Ambil PDF lengkap**. Analisis, kutipan, kandidat celah per artikel, metadata khusus proyek, dan daftar pustaka APA/IEEE tetap tersedia.
+- Di **Koleksi literatur**, centang satu atau beberapa artikel lalu jalankan analisis. Hanya PDF yang sudah diindeks yang diproses, satu per satu. Membatalkan antrean mempertahankan hasil yang sudah selesai. Jika satu artikel gagal, artikel berikutnya tetap diproses dan artikel yang gagal dapat dicoba lagi.
+- **Bandingkan** muncul setelah dua artikel memiliki analisis teks lengkap. Pilih dua sumber dan filter menurut desain, sampel, metode, variabel, temuan, atau keterbatasan. Klik judul untuk membuka analisis beserta bukti. **Daftar pustaka** menyediakan unduhan teks APA/IEEE, BibTeX, dan RIS.
+- **Tinjauan pustaka** menyusun draf dari analisis teks lengkap. Buka **Riwayat draf** untuk membaca versi terdahulu dan membandingkan cakupan, jawaban, sintesis, dan celah riset. Setiap versi mempertahankan kutipan dan penilaiannya.
+- Pemeriksaan otomatis menandai indikasi klaim terlalu tegas, kesimpulan sebab akibat dari hubungan statistik, generalisasi di luar koleksi, serta persentase atau tahun yang tidak dijumpai di kutipan. Saat membuat draf, model mendapat satu kesempatan memperbaiki teks dengan rujukan yang sama. Catatan yang tersisa muncul pada draf dan unduhan. Pemeriksaan ini berbasis pola bahasa dan dapat melewatkan kesalahan atau menandai klaim yang benar.
+- Buka **Penilaian klaim → Unduh evaluasi** untuk memperoleh PDF atau Word berisi durasi penyusunan, tingkat keberhasilan penyusunan tinjauan, dan jumlah kutipan yang dirujuk. Dua penilai mengisi secara bergantian pada akun pemilik proyek. Setelah keduanya selesai, laporan memuat proporsi klaim dengan dukungan penuh, klaim tanpa dukungan, tingkat kesepakatan, serta alasan dan catatan kualitatif yang mereka berikan. Kesepakatan juga menghitung kasus saat keduanya menolak klaim.
 
-Analisis membaca seluruh teks terindeks untuk artikel terpilih secara bertahap dengan checkpoint. Setiap batch paling banyak 12 chunk atau 14.400 karakter; ringkasan digabung maksimal tiga bagian sekaligus. Batas `AI_MAX_DOCUMENT_CHUNKS` mencegah pengambilan sampel diam-diam. Pemrosesan membutuhkan waktu dan kuota Senopati sesuai banyaknya sumber.
+Analisis membaca seluruh teks terindeks untuk artikel terpilih secara bertahap dengan checkpoint. Setiap batch paling banyak 12 chunk atau 14.400 karakter; ringkasan digabung maksimal tiga bagian sekaligus. Batas `AI_MAX_DOCUMENT_CHUNKS` mencegah pengambilan sampel diam-diam. Pemrosesan membutuhkan waktu dan RAM/VRAM sesuai banyaknya sumber; satu model dijalankan bergantian untuk membatasi pemakaian memori.
+
+PDF OpenAlex diambil dari penerbit/repository publik, tanpa melewati login atau paywall. Alamat privat, pengalihan tidak aman, berkas bukan PDF, dan berkas melebihi batas ditolak. Tautan penerbit bisa kedaluwarsa atau membatasi unduhan otomatis; status kegagalan tampil dan pengguna dapat mencoba lagi atau mengunggah PDF yang dapat diakses. PDF pindai tetap membutuhkan OCR di luar aplikasi.
+
+Sintesis dan celah riset mandiri dibatasi 40.000 karakter masukan. Jika koleksi melebihi kapasitas tersebut, pilih lebih sedikit sumber atau analisis PDF per artikel dahulu. Aplikasi menolak masukan yang terlalu besar tanpa diam-diam memotong isi sumber.
 
 ## Menjalankan dengan Docker
 
-Pasang Docker Engine/Desktop dengan Linux containers dan Docker Compose. PHP, Composer, Node, PostgreSQL, dan Qdrant sudah disiapkan dalam image/container. Image aplikasi memakai PHP 8.3 Apache; aset Vite dibangun dalam tahap Node 22. PostgreSQL memakai versi mayor 16 dan Qdrant dipatok pada 1.15.5. Tidak ada extension pgvector yang perlu dipasang.
+Pasang Docker Engine/Desktop dengan Linux containers dan Docker Compose. GPU NVIDIA harus tersedia untuk container melalui Docker Desktop/WSL2 atau NVIDIA Container Toolkit pada Linux. PHP, Composer, Node, PostgreSQL, Qdrant, dan Ollama berjalan di Docker; instalasi Ollama/PHP pada host tidak diperlukan. Image aplikasi memakai PHP 8.3 Apache; aset Vite dibangun dalam tahap Node 22. PostgreSQL memakai versi mayor 16 dan Qdrant dipatok pada 1.15.5. Tidak ada extension pgvector yang perlu dipasang.
 
 1. Salin contoh konfigurasi hanya jika `.env` belum ada:
 
@@ -36,7 +63,8 @@ DB_USERNAME=researchmate
 DB_PASSWORD=isi_password_role_aplikasi
 POSTGRES_PASSWORD=isi_password_admin_yang_berbeda
 QDRANT_API_KEY=isi_kunci_qdrant
-SENOPATI_API_KEY=isi_token_kelompok
+OLLAMA_CHAT_MODEL=qwen3.5:2b
+OLLAMA_EMBED_MODEL=qwen3-embedding:0.6b
 ```
 
 Untuk instalasi baru, buat APP_KEY dengan perintah berikut, lalu salin hasilnya ke `.env`. Pertahankan key instalasi yang sudah berisi data; menggantinya dapat membuat data terenkripsi tidak terbaca.
@@ -45,7 +73,7 @@ Untuk instalasi baru, buat APP_KEY dengan perintah berikut, lalu salin hasilnya 
 docker run --rm php:8.3-cli php -r 'echo "base64:".base64_encode(random_bytes(32)).PHP_EOL;'
 ```
 
-3. Bangun image, jalankan migrasi/setup indeks secara eksplisit, lalu mulai aplikasi dan worker:
+3. Bangun image, jalankan migrasi/setup indeks, lalu mulai aplikasi dan worker. Compose memulai Ollama 0.40.1 dan mengunduh model yang belum tersedia secara otomatis sebelum aplikasi siap:
 
 ```powershell
 docker compose build app
@@ -54,7 +82,7 @@ docker compose up -d app worker
 docker compose exec --user www-data app php artisan ai:check
 ```
 
-Buka [ResearchMate](http://127.0.0.1:8000). Bila port sudah digunakan, ganti `APP_PORT` dan `APP_URL`, misalnya ke 8001. PostgreSQL dan Qdrant hanya tersedia di jaringan internal Docker; hanya port web yang dibuka pada `127.0.0.1`. Compose mengganti host koneksi menjadi `postgres:5432` dan `http://qdrant:6333` tanpa mengubah `.env` untuk instalasi lokal.
+Buka [ResearchMate](http://127.0.0.1:8000). Bila port sudah digunakan, ganti `APP_PORT` dan `APP_URL`, misalnya ke 8001. PostgreSQL dan Qdrant hanya tersedia di jaringan internal Docker; hanya port web yang dibuka pada `127.0.0.1`. Compose memakai `postgres:5432`, `http://qdrant:6333`, dan `http://ollama:11434` di jaringan internal. Port database, Qdrant, dan Ollama tidak dipublikasikan ke host. Unduhan awal memerlukan internet; sesudah model tersimpan, inferensi berjalan lokal.
 
 Worker memproses PDF, chat, dan alur agen. Migrasi tidak dijalankan otomatis oleh worker. Database aplikasi memakai role non-superuser; `POSTGRES_PASSWORD` hanya dipakai container PostgreSQL. Setup role/password/database pengujian dijalankan saat volume PostgreSQL pertama kali dibuat. Mengubah password dalam `.env` sesudahnya tidak mengubah role yang sudah ada; ubah password role di PostgreSQL dengan administrator lalu sesuaikan `.env`.
 
@@ -73,9 +101,9 @@ docker compose run --rm init
 docker compose up -d --force-recreate app worker
 ```
 
-Volume `postgres_data` menyimpan data relasional; `qdrant_data` menyimpan indeks; `app_storage` dipakai bersama aplikasi/worker dan menyimpan PDF/laporan privat. Berkas lokal yang sudah ada **tidak otomatis disalin** ke volume baru. Saat memindahkan instalasi, cadangkan database, Qdrant, dan `storage/app/private`, pulihkan ke tujuan, lalu gunakan APP_KEY lama. Jangan menjalankan kedua instalasi sebagai penulis pada data yang sama.
+Volume `postgres_data` menyimpan data relasional; `qdrant_data` menyimpan indeks; `ollama_data` menyimpan model Qwen; `app_storage` dipakai bersama aplikasi/worker dan menyimpan PDF/laporan privat. Berkas lokal yang sudah ada **tidak otomatis disalin** ke volume baru. Saat memindahkan instalasi, cadangkan database, Qdrant, dan `storage/app/private`, pulihkan ke tujuan, lalu gunakan APP_KEY lama. Jangan menjalankan kedua instalasi sebagai penulis pada data yang sama.
 
-Untuk mempertahankan konfigurasi instalasi lokal, gunakan salinan privat `.env.docker` dan tambahkan `APP_ENV_FILE=.env.docker` di dalamnya. Semua perintah Compose kemudian memakai `docker compose --env-file .env.docker ...`; nama file environment juga menentukan konfigurasi yang diteruskan ke aplikasi. File ini diabaikan Git. Override opsional `-f compose.yaml -f compose.local.yaml` membuka Qdrant pada `127.0.0.1:6333` agar instalasi Laravel di host dapat memakainya selama transisi. Gunakan kunci Qdrant yang sama pada instalasi host.
+Untuk mempertahankan konfigurasi instalasi lokal, gunakan salinan privat `.env.docker` dan tambahkan `APP_ENV_FILE=.env.docker` di dalamnya. Semua perintah Compose kemudian memakai `docker compose --env-file .env.docker ...`; nama file environment juga menentukan konfigurasi yang diteruskan ke aplikasi. File ini diabaikan Git. Gunakan Compose utama untuk seluruh layanan di Docker; override pembuka port Qdrant tidak diperlukan.
 
 ### Pengujian Docker
 
@@ -86,93 +114,60 @@ docker compose --profile test build tests
 docker compose --profile test run --rm tests
 ```
 
-Suite menggunakan HTTP mock; test Senopati nyata bersifat opsional. Lihat [cakupan dan hasil pengujian](docs/testing.md) untuk pemeriksaan yang benar-benar dijalankan. Menjalankan test bukan evaluasi ketepatan ilmiah model.
+Suite menggunakan HTTP mock; test Ollama nyata bersifat opsional. Lihat [cakupan dan hasil pengujian](docs/testing.md) untuk pemeriksaan yang benar-benar dijalankan. Menjalankan test bukan evaluasi ketepatan ilmiah model.
 
-## Instalasi tanpa Docker
+## Startup melalui satu skrip
 
-Prasyarat: PHP 8.3+, Composer 2, Node 22.12+, PostgreSQL 16+, Qdrant 1.10+, serta token Senopati. Ekstensi PHP: curl, fileinfo, gd, zip, mbstring, dom, openssl, pdo_pgsql, dan ekstensi standar Laravel. `pcntl` pada Linux membantu menegakkan timeout worker. Ekspor Word/PDF memakai PHPWord/Dompdf, tanpa Microsoft Office atau LibreOffice. Versi paket dikunci pada lockfile.
-
-```powershell
-composer install
-npm.cmd ci
-npm.cmd run build
-if (-not (Test-Path -LiteralPath '.env')) { Copy-Item -LiteralPath '.env.example' -Destination '.env' }
-```
-
-Buat role aplikasi non-superuser dan database PostgreSQL, lalu isi konfigurasi `.env`:
+Pada Windows, klik dua kali **[Mulai ResearchMate.cmd](Mulai%20ResearchMate.cmd)**. Skrip menyalakan Docker Desktop jika diperlukan lalu menampilkan alamat aplikasi. Untuk menghentikan layanan proyek, klik **[Matikan ResearchMate.cmd](Matikan%20ResearchMate.cmd)**. Worker dapat menyelesaikan tugas aktif sebelum berhenti. Volume Docker menyimpan database, PDF, indeks, dan model untuk sesi berikutnya.
 
 ```powershell
-createuser -h 127.0.0.1 -p 5432 -U postgres -P -S -D -R researchmate
-createdb -h 127.0.0.1 -p 5432 -U postgres -O researchmate researchmate
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/researchmate.ps1 start
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/researchmate.ps1 stop
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/researchmate.ps1 status
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/researchmate.ps1 logs
+# Setelah mengubah source atau dependency:
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/researchmate.ps1 start -Build
+# Port khusus bila diperlukan:
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/researchmate.ps1 start -Port 8001
 ```
 
-```dotenv
-DB_CONNECTION=pgsql
-DB_HOST=127.0.0.1
-DB_PORT=5432
-DB_DATABASE=researchmate
-DB_USERNAME=researchmate
-DB_PASSWORD=isi_password_database
-QDRANT_URL=http://127.0.0.1:6333
-QDRANT_API_KEY=
-QDRANT_COLLECTION=researchmate
-QDRANT_TIMEOUT=15
-SENOPATI_API_KEY=isi_token_kelompok
-SENOPATI_CHAT_MODEL=qwen3:14b
-SENOPATI_EMBED_MODEL=embeddinggemma:latest
-SENOPATI_TIMEOUT=300
-```
+Skrip memilih `.env.docker` bila tersedia, selain itu `.env`; gunakan `-EnvFile` untuk memilih konfigurasi lain. Instalasi pertama membangun image otomatis. Startup berikutnya memakai image yang sudah ada, menjalankan migrasi/setup indeks, lalu menunggu aplikasi, worker, PostgreSQL, Qdrant, dan model Ollama siap. Tidak ada proses PHP, Node, worker, atau Ollama tambahan di host. Aset frontend dibangun dalam image; pengujian memakai service `tests`, dan benchmark AI memakai service `evaluate`.
 
-Jalankan Qdrant lokal atau gunakan endpoint Qdrant yang sudah tersedia. Contoh container untuk instalasi lokal, hanya terikat pada loopback:
+Perubahan source memerlukan `start -Build`; perubahan `.env` cukup `start`. `scripts/start-local.ps1` tetap kompatibel dengan perintah lama dan selalu membangun ulang image. `scripts/start-ollama.ps1` hanya menyiapkan Ollama dan modelnya. `retry_after=1860` lebih besar daripada timeout worker 1800 detik. Jangan menjalankan server PHP, worker, atau Ollama host bersamaan untuk instalasi ini.
+
+## Mengukur kualitas respons AI untuk FP
+
+[Protokol evaluasi](docs/evaluation/README.md) menetapkan kasus acuan, pengulangan, rumus, ambang kelulusan, dan rubrik dua penilai manusia. Benchmark chat mengukur keberhasilan, validitas kutipan, kecocokan artikel acuan, kemampuan menyatakan bukti tidak cukup, keberhasilan alat, serta p50/p95 waktu respons. Penilaian ketepatan isi, relevansi, kelengkapan, dukungan bukti, dan kejelasan dilaporkan terpisah. Kutipan yang sah dan tes aplikasi yang lulus tidak dianggap bukti bahwa makna jawaban benar.
 
 ```powershell
-docker run -d --name researchmate-qdrant-local --restart unless-stopped -p 127.0.0.1:6333:6333 -v researchmate_qdrant_local:/qdrant/storage qdrant/qdrant:v1.15.5
+docker compose --env-file .env.docker run --rm evaluate --project=5 --user=3 --cases=/evaluation/project-5-smoke.json --repeat=1 --output=smoke.json
 ```
 
-```powershell
-# Hanya untuk instalasi baru tanpa APP_KEY:
-php artisan key:generate
-php artisan config:clear
-php artisan migrate
-php artisan ai:setup-vector
-php artisan ai:check
-```
-
-Jalankan server dan satu worker pada dua terminal:
-
-```powershell
-php artisan serve --host=127.0.0.1 --port=8000
-```
-
-```powershell
-php artisan queue:work --tries=3 --timeout=1800 --sleep=1
-```
-
-Sesudah perubahan konfigurasi, jalankan `config:clear` dan restart worker. `retry_after=1860` lebih besar daripada timeout worker 1800 detik. PHP Windows tidak menyediakan pcntl sehingga timeout total worker tidak ditegakkan seperti di container Linux; timeout HTTP tetap berlaku. Skrip [start-local.ps1](scripts/start-local.ps1) tetap tersedia untuk runtime portabel yang sudah disiapkan; Qdrant harus aktif lebih dahulu.
+Contoh di atas menggunakan ID instalasi demo ini; sesuaikan proyek, pemilik, dan artikel acuan untuk instalasi lain. Laporan berisi jawaban dan sumber asli, disimpan privat di `app_storage`. Pesan/log benchmark selalu di-rollback sehingga riwayat pengguna tetap utuh. Mode penilaian ulang memakai laporan tersimpan tanpa memanggil model lagi. Status belum dinyatakan lulus sebelum ulasan manusia lengkap; benchmark otomatis ini mencakup chat RAG, sedangkan enam agen memiliki matriks pengujian tersendiri pada protokol.
 
 ### Memutakhirkan indeks yang sudah ada
 
 Cadangkan PostgreSQL dan PDF privat sebelum pembaruan. Migrasi mempertahankan data proyek; database/container baru tidak menarik data dari instalasi lama secara otomatis. `ai:setup-vector` menyinkronkan embedding yang sudah tersimpan ke Qdrant tanpa mengganti chunk:
 
 ```powershell
-php artisan ai:setup-vector
+docker compose exec --user www-data app php artisan ai:setup-vector
 ```
 
 Jika embedding belum tersedia atau model/dimensinya berubah, bangun ulang indeks proyek terkait:
 
 ```powershell
-php artisan ai:reindex ID_PROYEK --force
+docker compose exec --user www-data app php artisan ai:reindex ID_PROYEK --force
 ```
 
-Pada Docker, awali perintah dengan `docker compose exec --user www-data app`. Tunggu worker selesai dan pastikan status dokumen berhasil sebelum memulai riset. PDF asli tetap dipertahankan. Bukti dari chunk yang diganti ditandai perlu ditinjau. Koleksi Qdrant dipisahkan menurut model/dimensi dan retrieval tetap dibatasi pada proyek pemiliknya.
+Tunggu worker selesai dan pastikan status dokumen berhasil sebelum memulai riset. PDF asli tetap dipertahankan. Bukti dari chunk yang diganti ditandai perlu ditinjau. Koleksi Qdrant dipisahkan menurut model/dimensi dan retrieval tetap dibatasi pada proyek pemiliknya.
 
 ## Konfigurasi dan operasi
 
-`.env.example` mencatat konfigurasi. Token/kunci hanya disimpan pada `.env`, diabaikan Git dan dikeluarkan dari build Docker. Gateway Senopati memakai HTTPS tetap tanpa redirect. Tidak ada token yang ditampilkan pada UI atau pesan error. Nilai awal: timeout Senopati 300 detik, retry 2, maksimal 20 artikel/40 tool call/4096 output token/1000 chunk per dokumen, unggahan 20 MB, chunk 1200 karakter dengan overlap 200, dan retrieval enam sumber.
+`.env.example` mencatat konfigurasi. Kunci database/Qdrant disimpan pada `.env`, diabaikan Git dan dikeluarkan dari build Docker. Ollama lokal tidak memerlukan token. URL inferensi menunjuk service internal `ollama` dan redirect dinonaktifkan. Ollama memakai konteks 16.384 token, satu permintaan bersamaan, satu model aktif, cloud dinonaktifkan, dan `OLLAMA_GO_TEMPLATE=false` untuk template GGUF/Jinja Qwen3.5. Nilai awal: timeout Ollama 600 detik, retry 2, maksimal 20 artikel/40 tool call/4096 output token/1000 chunk per dokumen, unggahan 20 MB, chunk 1200 karakter dengan overlap 200, dan retrieval enam sumber.
 
-PDF dan laporan diunduh melalui policy, tanpa symlink publik. Cadangkan PostgreSQL, Qdrant, dan storage privat secara bersamaan sebelum migrasi/pemindahan. Jika indeks Qdrant hilang, pulihkan snapshot atau jalankan `ai:setup-vector` untuk membangun kembali indeks dari embedding JSON yang tersimpan di PostgreSQL. Jika embedding belum tersedia, indeks ulang dari PDF; metadata artikel saja tidak cukup untuk mengembalikan pencarian semantik.
+PDF dan laporan diunduh melalui policy, tanpa symlink publik. Cadangkan PostgreSQL, Qdrant, model Ollama, dan storage privat secara bersamaan sebelum migrasi/pemindahan. Jika indeks Qdrant hilang, pulihkan snapshot atau jalankan `ai:setup-vector` untuk membangun kembali indeks dari embedding JSON yang tersimpan di PostgreSQL. Jika embedding belum tersedia, indeks ulang dari PDF; metadata artikel saja tidak cukup untuk mengembalikan pencarian semantik.
 
-Perbaiki metadata artikel melalui **Literatur → Ubah metadata**. Perubahan disimpan pada koleksi proyek, tidak mengubah metadata proyek lain. Satu penulis per baris; format `Nama keluarga, Nama depan` membantu penyusunan sitasi. Metadata yang diperbaiki ditandai telah ditinjau manusia. Penyuntingan dikunci selama workflow aktif.
+Perbaiki metadata artikel melalui **Koleksi literatur → Buka artikel → Ubah metadata**. Perubahan disimpan pada koleksi proyek, tidak mengubah metadata proyek lain. Satu penulis per baris; format `Nama keluarga, Nama depan` membantu penyusunan sitasi. Metadata yang diperbaiki ditandai telah ditinjau manusia. Penyuntingan dikunci selama workflow aktif.
 
 Ekspor Markdown/Word/PDF dan APA/IEEE mengikuti run terbaru. Laporan saat menunggu persetujuan berstatus draf; laporan run selesai berstatus disetujui pengguna. Mengubah metadata tidak menulis ulang temuan run historis atau laporan yang sudah tersimpan. OpenAlex/Crossref hanya dipakai dalam mode penelusuran online. Mailer log menyimpan tautan reset password secara privat pada lingkungan lokal.
 
@@ -187,9 +182,9 @@ flowchart LR
     D --> W[Worker PHP]
     W --> P[Parser / chunker / retrieval]
     P --> Q[(Qdrant: indeks vektor)]
-    P --> S[Senopati: embeddinggemma]
+    P --> S[Ollama lokal: Qwen3 Embedding]
     W --> O[Orkestrator enam agen]
-    O --> C[Senopati: qwen3 14B]
+    O --> C[Ollama lokal: Qwen3.5 2B]
     O -. penelusuran online .-> X[OpenAlex / Crossref]
 ```
 
@@ -211,16 +206,17 @@ flowchart LR
 
 | Panduan | Isi |
 | --- | --- |
-| [Fase 1–2](docs/phase-1.md) / [Fase 3–4](docs/phase-3.md) | Fondasi, autentikasi, database, gateway, PDF, RAG |
+| [Fase 1–2](docs/phase-1.md) / [Fase 3–4](docs/phase-3.md) | Fondasi, autentikasi, database, AI, PDF, RAG |
 | [Fase 5–6](docs/phase-5.md) / [Fase 7–8](docs/phase-7.md) | Agen, workflow, fitur riset, UI, operasi |
-| [Senopati](docs/senopati.md) | Endpoint, token, model, kegagalan |
+| [Qwen lokal](docs/ollama.md) | Ollama, model, konfigurasi, kegagalan |
 | [Demo](docs/demo.md) / [Testing](docs/testing.md) | Bukti nyata dan batas pemeriksaan |
 | [Data pengujian](docs/test-data.md) | Proyek dan lima PDF untuk mencoba aplikasi |
 
 | Gejala | Tindakan |
 | --- | --- |
-| HTTP 401/403 Senopati | Periksa token dan izin kelompok. |
-| HTTP 429 | Periksa kuota/batas gateway dan coba setelah tersedia. |
+| Ollama tidak dapat dihubungi | Periksa docker compose ps/logs ollama; jalankan scripts/start-ollama.ps1. |
+| Model tidak ditemukan | Jalankan scripts/start-ollama.ps1 untuk bootstrap model, lalu periksa log ollama-models. |
+| Inferensi lambat / memori penuh | Tutup aplikasi berat; batasi satu model/permintaan dan periksa log Ollama. |
 | PDF tetap queued | Pastikan worker aktif; periksa log/status. |
 | Indeks Qdrant tidak tersedia | Periksa QDRANT_URL/kunci; jalankan ai:setup-vector dan indeks ulang proyek. |
 | Retrieval kosong sesudah ganti model | Jalankan ai:reindex ID_PROYEK --force dan tunggu selesai. |
@@ -230,6 +226,83 @@ flowchart LR
 | Konfigurasi belum berlaku | config:clear lalu restart worker/container. |
 | PDF berupa hasil pindai | Gunakan PDF teks; OCR belum tersedia. |
 
-OCR, pembacaan gambar/tabel yang gagal diekstrak, dan evaluasi akurasi ilmiah belum tersedia. `full_text` berarti akses teks PDF, bukan jaminan ketepatan. Kutipan yang cocok tidak menjamin atribusi atau kesimpulan benar. Kandidat celah hanya berlaku pada koleksi proyek. APA/IEEE membantu penyusunan daftar pustaka; kelengkapan metadata dan gaya institusi/penerbit perlu ditinjau manusia.
+OCR dan pembacaan gambar/tabel yang gagal diekstrak belum tersedia. Evaluasi respons tersedia melalui benchmark dan rubrik manusia; penilaian ilmiah tetap memerlukan peninjau yang memahami sumber. `full_text` berarti akses teks PDF, bukan jaminan ketepatan. Kutipan yang cocok tidak menjamin atribusi atau kesimpulan benar. Kandidat celah hanya berlaku pada koleksi proyek. APA/IEEE membantu penyusunan daftar pustaka; kelengkapan metadata dan gaya institusi/penerbit perlu ditinjau manusia.
 
-Source utama: [gateway](app/Services/AI/SenopatiService.php), [orkestrator](app/Services/AI/AgentOrchestrator.php), [layanan dokumen](app/Services/Documents), dan [route](routes/web.php). Lisensi starter MIT.
+Source utama: [Ollama](app/Services/AI/OllamaService.php), [orkestrator](app/Services/AI/AgentOrchestrator.php), [layanan dokumen](app/Services/Documents), dan [route](routes/web.php). Lisensi starter MIT.
+
+## Tugas Pertemuan 9
+
+Implementasi pemodelan relasi Agentic AI melanjutkan aplikasi ResearchMate yang sama. Acuan: `pertemuan_9_lengkap-ok_compressed.pdf`, halaman 39-43. Empat model wajib tersedia sebagai `User`, `ChatSession`, `ChatMessage`, dan `ToolExecutionLog`. Model `User` tetap memakai autentikasi Laravel/Fortify yang sudah ada.
+
+| Model | Tabel | Peran |
+| --- | --- | --- |
+| `User` | `users` | Pemilik proyek dan sesi chat |
+| `ChatSession` | `chat_sessions` | Satu sesi default per proyek milik pengguna |
+| `ChatMessage` | `research_messages` | Pesan, status jawaban, dan referensi sumber |
+| `ToolExecutionLog` | `tool_execution_logs` | Nama alat, status, durasi, dan ringkasan pemanggilan |
+| `AgentStep` | `agent_steps` | Pemilik log alat pada workflow riset |
+
+`ChatMessage` memakai tabel `research_messages` yang sudah ada. `ResearchMessage` tetap tersedia sebagai nama kompatibilitas untuk pemanggil/job lama. Migrasi mengisi `chat_session_id` pada pesan lama tanpa mengganti ID, isi, status, bukti, atau waktunya.
+
+### ERD relasi percakapan dan log alat
+
+Diagram berikut menampilkan foreign key relasional. `loggable_type` dan `loggable_id` menjadi relasi polimorfik ke `ChatMessage` atau `AgentStep`; pasangan tersebut dilengkapi foreign key eksplisit untuk menjaga cascade pada kedua jenis pemilik.
+
+```mermaid
+erDiagram
+    users ||--o{ research_projects : "User.projects"
+    users ||--o{ chat_sessions : "User.chatSessions"
+    research_projects ||--o| chat_sessions : "ResearchProject.chatSession"
+    chat_sessions ||--o{ research_messages : "ChatSession.messages"
+    research_messages ||--o{ tool_execution_logs : "ChatMessage.toolExecutionLogs"
+    research_projects ||--o{ research_runs : "ResearchProject.runs"
+    research_runs ||--o{ agent_steps : "ResearchRun.steps"
+    agent_steps ||--o{ tool_execution_logs : "AgentStep.toolExecutionLogs"
+
+    users {
+        bigint id PK
+    }
+    research_projects {
+        bigint id PK
+        bigint user_id FK
+    }
+    chat_sessions {
+        bigint id PK
+        bigint user_id FK
+        bigint project_id FK,UK
+        string title
+    }
+    research_messages {
+        bigint id PK
+        bigint project_id FK
+        bigint chat_session_id FK
+        string role
+        text content
+        string status
+    }
+    tool_execution_logs {
+        bigint id PK
+        bigint chat_message_id FK "nullable untuk log agen"
+        bigint agent_step_id FK "nullable untuk log chat"
+        string loggable_type "ChatMessage atau AgentStep"
+        bigint loggable_id "ID pemilik polimorfik"
+        string tool_name
+        string status
+        bigint duration_ms
+        jsonb input_summary
+        jsonb result_summary
+    }
+    research_runs {
+        bigint id PK
+        bigint project_id FK
+    }
+    agent_steps {
+        bigint id PK
+        bigint run_id FK
+        string agent_name
+    }
+```
+
+Relasi wajib mengikuti `User -> ChatSession -> ChatMessage -> ToolExecutionLog`, masing-masing satu-ke-banyak. Foreign key baru memakai `cascadeOnDelete()`. Log chat mengisi `chat_message_id`; log workflow mengisi `agent_step_id`. Model memeriksa bahwa foreign key tersebut sesuai dengan pemilik `loggable`. `morphs('loggable')` sendiri tidak membuat foreign key lintas tabel.
+
+Factory dan `ChatRelationsSeeder` menyediakan data sintetis sesuai kebutuhan, terpisah dari proyek pengguna. [Panduan tugas dan bukti Pertemuan 9](docs/pertemuan-9.md) menjelaskan migrasi, pencatatan log, eager loading dan alur demo lima menit untuk tugas tersebut. Untuk presentasi akhir, gunakan [panduan demo W16](docs/fp/demo.md).
