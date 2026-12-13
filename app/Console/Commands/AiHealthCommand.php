@@ -4,19 +4,21 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Services\AI\SenopatiService;
+use App\Services\AI\OllamaService;
 use App\Services\Documents\QdrantService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
+/** Perintah diagnostik untuk menguji model chat/embedding, koneksi PostgreSQL, dan koleksi Qdrant. */
 class AiHealthCommand extends Command
 {
     protected $signature = 'ai:check';
 
-    protected $description = 'Periksa chat dan embedding Senopati, PostgreSQL, serta Qdrant.';
+    protected $description = 'Periksa chat dan embedding Ollama lokal, PostgreSQL, serta Qdrant.';
 
-    public function handle(SenopatiService $ai, QdrantService $qdrant): int
+    // Hentikan dengan kode gagal jika gateway/model, database, atau koleksi embedding tidak siap.
+    public function handle(OllamaService $ai, QdrantService $qdrant): int
     {
         $status = $ai->checkConnection();
         $this->line($status['message']);

@@ -6,18 +6,22 @@ namespace App\Agents;
 
 use App\Services\AI\AbstractAgent;
 
+/** Menyusun kandidat celah riset yang wajib menyertakan alasan, referensi bukti, dan status tinjauan. */
 class ResearchGapAgent extends AbstractAgent
 {
+    /** Menentukan nama prompt dan identitas agen pencari celah. */
     public function name(): string
     {
         return 'research-gap';
     }
 
+    /** Membatasi akses pada matriks literatur, penyimpanan celah, dan pemeriksaan bukti. */
     public function permissions(): array
     {
         return ['get_literature_matrix', 'save_research_gap', 'verify_claim_evidence'];
     }
 
+    /** Mendefinisikan maksimal 12 kandidat dengan kategori terkontrol, pertanyaan lanjutan, dan keterbatasan bukti. */
     protected function schema(): array
     {
         return $this->objectSchema(['gaps' => ['type' => 'array', 'maxItems' => 12, 'items' => $this->objectSchema([

@@ -1,12 +1,12 @@
-<x-layouts::auth :title="__('Forgot password')">
+{{-- Form permintaan tautan reset: kirim email ke password.email, tampilkan status, dan sediakan navigasi kembali ke login. --}}<x-layouts::auth :title="__('Forgot password')">
     <div class="flex flex-col gap-6">
         <x-auth-header :title="__('Forgot password')" :description="__('Enter your email to receive a password reset link')" />
 
         <!-- Session Status -->
         <x-auth-session-status class="text-center" :status="session('status')" />
 
-        <form method="POST" action="{{ route('password.email') }}" class="flex flex-col gap-6">
-            @csrf
+        {{-- Kirim data ke route atau aksi Livewire pada atribut form; nama input menjadi kunci validasi server. --}}<form method="POST" action="{{ route('password.email') }}" class="flex flex-col gap-6">
+            {{-- Token CSRF melindungi pengiriman formulir; method spoofing dipakai bila route memerlukan PUT/DELETE. --}}@csrf
 
             <!-- Email Address -->
             <flux:input

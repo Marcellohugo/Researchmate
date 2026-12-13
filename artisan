@@ -4,15 +4,18 @@
 use Illuminate\Foundation\Application;
 use Symfony\Component\Console\Input\ArgvInput;
 
+// Catat waktu awal proses untuk pengukuran bootstrap dan durasi perintah.
 define('LARAVEL_START', microtime(true));
 
-// Register the Composer autoloader...
+// Muat autoloader Composer agar kelas aplikasi dan dependency dapat ditemukan.
 require __DIR__.'/vendor/autoload.php';
 
-// Bootstrap Laravel and handle the command...
+// Bangun instance aplikasi Laravel sebelum menjalankan perintah terminal.
 /** @var Application $app */
 $app = require_once __DIR__.'/bootstrap/app.php';
 
+// Teruskan argumen terminal ke kernel Laravel dan ambil kode keluar perintah.
 $status = $app->handleCommand(new ArgvInput);
 
+// Kode keluar diteruskan ke shell agar kegagalan terdeteksi oleh skrip atau CI.
 exit($status);

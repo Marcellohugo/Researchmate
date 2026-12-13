@@ -1,12 +1,12 @@
-<x-layouts::auth :title="__('Reset password')">
+{{-- Form reset membawa token dari route dan email permintaan bersama kata sandi baru serta konfirmasinya. --}}<x-layouts::auth :title="__('Reset password')">
     <div class="flex flex-col gap-6">
         <x-auth-header :title="__('Reset password')" :description="__('Please enter your new password below')" />
 
         <!-- Session Status -->
         <x-auth-session-status class="text-center" :status="session('status')" />
 
-        <form method="POST" action="{{ route('password.update') }}" class="flex flex-col gap-6">
-            @csrf
+        {{-- Kirim data ke route atau aksi Livewire pada atribut form; nama input menjadi kunci validasi server. --}}<form method="POST" action="{{ route('password.update') }}" class="flex flex-col gap-6">
+            {{-- Token CSRF melindungi pengiriman formulir; method spoofing dipakai bila route memerlukan PUT/DELETE. --}}@csrf
             <!-- Token -->
             <input type="hidden" name="token" value="{{ request()->route('token') }}">
 

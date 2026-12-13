@@ -1,4 +1,6 @@
 /.phpunit.cache
+/.codex-build/
+/.chart-data-*/
 /node_modules
 /public/build
 /public/fonts-manifest.dev.json
@@ -6,11 +8,11 @@
 /public/storage
 /storage/*.key
 /storage/pail
+/docs/evaluation/reviews*.json
 /vendor
 .env
-.env.backup
-.env.production
-.env.docker
+.env.*
+!.env.example
 .phpactor.json
 .phpunit.result.cache
 Homestead.json

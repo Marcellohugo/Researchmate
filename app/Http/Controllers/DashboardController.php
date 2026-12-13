@@ -4,36 +4,36 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Models\Document;
-use App\Models\ResearchGap;
 use App\Models\ResearchProject;
 use App\Models\ResearchRun;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
+/** Menampilkan pencarian proyek milik akun yang sedang masuk. */
 class DashboardController extends Controller
 {
+    /** Menampilkan proyek pengguna dengan pencarian serta paginasi. */
     public function __invoke(Request $request): View
     {
+        // Ambil identitas akun dari sesi autentikasi permintaan.
         $user = $request->user();
+        // Hentikan permintaan bila tidak ada model pengguna yang sah.
         abort_unless($user instanceof User, 401);
+        Gate::authorize('viewAny', ResearchProject::class);
+        $filters = $request->validate(['search' => ['nullable', 'string', 'max:200']]);
+        $search = $filters['search'] ?? '';
+        // Batasi pencarian pada proyek milik pengguna ini.
         $owned = ResearchProject::query()->where('user_id', $user->id);
-        $ids = (clone $owned)->select('id');
 
         return view('dashboard', [
-            'stats' => [
-                'Proyek riset' => (clone $owned)->count(),
-                'Artikel tersimpan' => DB::table('project_papers')->whereIn('project_id', clone $ids)->count(),
-                'Dokumen PDF' => Document::query()->whereIn('project_id', clone $ids)->count(),
-                'Kandidat celah riset' => ResearchGap::query()->whereIn('project_id', clone $ids)->count(),
-            ],
-            'projects' => (clone $owned)->withCount(['documents', 'papers'])->latest('updated_at')->limit(5)->get(),
-            'runs' => ResearchRun::query()->whereIn('project_id', clone $ids)->with('project')->latest()->limit(5)->get(),
-            'activeCount' => ResearchRun::query()->whereIn('project_id', clone $ids)->whereNotIn('status', ['completed', 'failed', 'cancelled'])->count(),
-            'health' => Cache::get('ai.connection_status'),
+            'projects' => $owned->withCount(['documents', 'papers'])
+                ->addSelect(['latest_review_id' => ResearchRun::query()->select('id')
+                    ->whereColumn('project_id', 'research_projects.id')->where('status', 'completed')
+                    ->where('workflow_state->action', 'reviewing')->latest('id')->limit(1)])
+                ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query->whereLike('title', '%'.$search.'%')->orWhereLike('research_question', '%'.$search.'%')))
+                ->latest('updated_at')->latest('id')->paginate(12)->withQueryString(),
         ]);
     }
 }

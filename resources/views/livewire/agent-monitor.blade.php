@@ -1,43 +1,22 @@
-<div wire:poll.5s class="space-y-6">
-    <x-research.panel title="Aktivitas enam agen" subtitle="Pembaruan otomatis setiap lima detik. Proses AI berjalan melalui antrean lokal.">
+<div wire:poll.5s.visible class="space-y-4">
+    <x-research.panel title="Aktivitas enam agen" subtitle="Status diperbarui otomatis selama panel ini terlihat.">
         @if($run)
-            <p class="px-5 pt-5 text-sm text-muted">Alur #{{ $run->id }} · {{ __('workflow.'.$run->status) }} · Percobaan ulang: {{ $run->retry_count }} · Revisi otomatis: {{ $run->workflow_state['revision_count'] ?? 0 }}/2</p>
+            <p class="px-5 pt-4 text-xs text-muted">Proses #{{ $run->id }} · {{ __('workflow.'.$run->status) }}</p>
         @endif
-        <div class="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-3">
+        <ol class="divide-y divide-line px-5">
             @foreach($agents as $name => $label)
-                @php($last = $steps->where('agent_name', $name)->filter(fn($step) => !str_starts_with($step->step_name, 'tool:') && !str_starts_with($step->step_name, 'analysis:paper:'))->last())
-                <article class="rounded-xl border border-line p-4">
-                    <h3 class="font-semibold">{{ $label }}</h3>
-                    <p class="mt-2 text-sm text-muted">{{ ['completed' => 'Selesai', 'running' => 'Berjalan', 'pending' => 'Menunggu', 'failed' => 'Gagal', 'cancelled' => 'Dibatalkan'][$last?->status ?? 'pending'] ?? $last?->status }}</p>
-                    @php($duration = $last?->status === 'running' && $last->started_at ? $last->started_at->diffInMilliseconds(now()) : $last?->duration_ms)
-                    <p class="mt-2 text-xs text-muted">Mulai: {{ $last?->started_at?->format('d M Y H:i:s') ?? '—' }}<br>Durasi: {{ $duration !== null ? number_format($duration / 1000, 1).' detik'.($last?->status === 'running' ? ' · masih berjalan' : '') : '—' }}</p>
-                </article>
-            @endforeach
-        </div>
-    </x-research.panel>
-    <x-research.panel title="Log eksekusi" subtitle="Tahap, pemanggilan alat, hasil tersimpan, dan kesalahan.">
-        <div class="space-y-3 p-5">
-            @forelse($steps as $step)
-                <details class="rounded-xl border border-line p-4" wire:key="step-{{ $step->id }}">
-                    <summary class="cursor-pointer text-sm font-medium">{{ $agents[$step->agent_name] ?? $step->agent_name }} · {{ $step->step_name }} · {{ ['completed' => 'Selesai', 'running' => 'Berjalan', 'failed' => 'Gagal', 'pending' => 'Menunggu', 'cancelled' => 'Dibatalkan'][$step->status] ?? $step->status }}</summary>
-                    @if($step->error_message)<p class="mt-3 text-sm text-red-600 dark:text-red-400">{{ $step->error_message }}</p>@endif
-                    @if($step->output_payload)<pre class="mt-3 max-h-80 overflow-auto whitespace-pre-wrap break-words text-xs">{{ json_encode($step->output_payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre>@endif
-                </details>
-            @empty
-                <p class="text-sm text-muted">Belum ada eksekusi agen. Mulai alur dari workspace proyek.</p>
-            @endforelse
-        </div>
-    </x-research.panel>
-    @if(!empty($run?->workflow_state['failures']))
-        <x-research.panel title="Riwayat kegagalan dan percobaan ulang" subtitle="Maksimal 30 kegagalan terakhir tetap disimpan saat tahap dicoba ulang.">
-            <div class="space-y-3 p-5">
-                @foreach($run->workflow_state['failures'] as $failure)
-                    <div class="rounded-xl border border-line p-4 text-sm">
-                        <p class="font-medium">{{ __('workflow.'.$failure['stage']) }} · Percobaan {{ $failure['attempt'] }} · {{ $failure['at'] }}</p>
-                        <p class="mt-2 text-red-600 dark:text-red-400">{{ $failure['error'] }}</p>
+                @php($last = $steps->where('agent_name', $name)->last())
+                @php($duration = $last?->status === 'running' && $last->started_at ? $last->started_at->diffInMilliseconds(now()) : $last?->duration_ms)
+                <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+                    <span class="text-sm font-medium">{{ $loop->iteration }}. {{ $label }}</span>
+                    <div class="flex items-center gap-3">
+                        @if($duration !== null)
+                            <span class="text-xs tabular-nums text-muted">{{ number_format($duration / 1000, 1) }} detik</span>
+                        @endif
+                        <x-research.status :tone="match($last?->status) { 'completed' => 'green', 'running' => 'blue', 'failed' => 'amber', default => 'neutral' }">{{ ['completed' => 'Selesai', 'running' => 'Berjalan', 'pending' => 'Menunggu', 'failed' => 'Gagal', 'cancelled' => 'Dibatalkan'][$last?->status ?? 'pending'] ?? $last?->status }}</x-research.status>
                     </div>
-                @endforeach
-            </div>
-        </x-research.panel>
-    @endif
+                </li>
+            @endforeach
+        </ol>
+    </x-research.panel>
 </div>

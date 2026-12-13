@@ -13,6 +13,7 @@ return [
     |
     */
 
+    // Nama aplikasi untuk judul dan notifikasi yang dibuat framework.
     'name' => env('APP_NAME', 'Laravel'),
 
     /*
@@ -26,6 +27,7 @@ return [
     |
     */
 
+    // Lingkungan eksekusi yang dipakai untuk membedakan perilaku lokal, produksi, dan pengujian.
     'env' => env('APP_ENV', 'production'),
 
     /*
@@ -39,6 +41,7 @@ return [
     |
     */
 
+    // Mengendalikan penayangan rincian error; matikan di produksi agar informasi internal tidak terungkap.
     'debug' => (bool) env('APP_DEBUG', false),
 
     /*
@@ -52,6 +55,7 @@ return [
     |
     */
 
+    // URL dasar untuk pembentukan tautan, termasuk saat proses berjalan dari terminal.
     'url' => env('APP_URL', 'http://localhost'),
 
     /*
@@ -65,6 +69,7 @@ return [
     |
     */
 
+    // Zona waktu bawaan untuk pengolahan tanggal dan waktu aplikasi.
     'timezone' => env('APP_TIMEZONE', 'Asia/Jakarta'),
 
     /*
@@ -78,10 +83,13 @@ return [
     |
     */
 
+    // Bahasa utama yang digunakan saat mengambil terjemahan.
     'locale' => env('APP_LOCALE', 'id'),
 
+    // Bahasa cadangan jika kunci terjemahan tidak ditemukan pada bahasa utama.
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'id'),
 
+    // Lokalisasi data contoh yang dibuat Faker.
     'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
 
     /*
@@ -95,10 +103,13 @@ return [
     |
     */
 
+    // Algoritma enkripsi untuk nilai terenkripsi Laravel.
     'cipher' => 'AES-256-CBC',
 
+    // Kunci enkripsi aplikasi yang wajib disimpan sebagai rahasia lingkungan.
     'key' => env('APP_KEY'),
 
+    // Daftar kunci lama untuk membaca data terenkripsi saat rotasi kunci.
     'previous_keys' => [
         ...array_filter(
             explode(',', (string) env('APP_PREVIOUS_KEYS', '')),
@@ -118,8 +129,11 @@ return [
     |
     */
 
+    // Penyimpanan penanda mode pemeliharaan aplikasi.
     'maintenance' => [
+        // Cara menyimpan dan membaca status pemeliharaan.
         'driver' => env('APP_MAINTENANCE_DRIVER', 'file'),
+        // Cache store untuk penanda pemeliharaan jika driver cache dipakai.
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 

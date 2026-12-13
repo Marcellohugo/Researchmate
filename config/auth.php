@@ -15,8 +15,11 @@ return [
     |
     */
 
+    // Guard dan broker pemulihan kata sandi yang dipakai bila pemanggil tidak menentukan pilihan.
     'defaults' => [
+        // Guard autentikasi bawaan yang dipilih dari lingkungan.
         'guard' => env('AUTH_GUARD', 'web'),
+        // Konfigurasi broker pemulihan kata sandi untuk provider pengguna.
         'passwords' => env('AUTH_PASSWORD_BROKER', 'users'),
     ],
 
@@ -37,9 +40,13 @@ return [
     |
     */
 
+    // Daftar mekanisme autentikasi yang dapat dipilih aplikasi.
     'guards' => [
+        // Autentikasi browser melalui sesi pengguna.
         'web' => [
+            // Implementasi autentikasi atau pengambilan pengguna pada blok ini.
             'driver' => 'session',
+            // Provider yang mencari akun saat login atau pemulihan kata sandi.
             'provider' => 'users',
         ],
     ],
@@ -61,9 +68,13 @@ return [
     |
     */
 
+    // Daftar sumber data akun yang digunakan guard.
     'providers' => [
+        // Konfigurasi sumber akun pengguna atau broker pengguna sesuai blok induknya.
         'users' => [
+            // Implementasi autentikasi atau pengambilan pengguna pada blok ini.
             'driver' => 'eloquent',
+            // Model Eloquent yang mewakili akun pengguna.
             'model' => env('AUTH_MODEL', User::class),
         ],
 
@@ -92,11 +103,17 @@ return [
     |
     */
 
+    // Konfigurasi broker pemulihan kata sandi untuk provider pengguna.
     'passwords' => [
+        // Konfigurasi sumber akun pengguna atau broker pengguna sesuai blok induknya.
         'users' => [
+            // Provider yang mencari akun saat login atau pemulihan kata sandi.
             'provider' => 'users',
+            // Tabel penyimpanan token pemulihan kata sandi.
             'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
+            // Masa berlaku token pemulihan kata sandi dalam menit.
             'expire' => 60,
+            // Jeda minimum antar permintaan token pemulihan dalam detik.
             'throttle' => 60,
         ],
     ],
@@ -112,6 +129,7 @@ return [
     |
     */
 
+    // Masa berlaku konfirmasi ulang kata sandi dalam detik.
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
 ];

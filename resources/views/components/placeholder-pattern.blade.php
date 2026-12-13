@@ -1,4 +1,4 @@
-@props([
+{{-- Pola SVG dekoratif memakai ID unik agar beberapa instance tidak berbagi referensi pattern yang sama. --}}@props([
     'id' => uniqid(),
 ])
 

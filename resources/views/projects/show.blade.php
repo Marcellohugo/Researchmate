@@ -1,18 +1,65 @@
-<x-layouts::app title="Ruang kerja riset">
-    <div class="space-y-6"><x-research.project-nav :project="$project" />
-        @php($run = $project->runs->first())
-        <section class="rm-hero rounded-2xl p-6 sm:p-8"><p class="rm-eyebrow text-accent-content">Pertanyaan penelitian</p><h2 class="mt-3 text-xl font-semibold leading-relaxed">{{ $project->research_question }}</h2><p class="mt-3 text-sm leading-6 text-muted">{{ $project->description }}</p><div class="mt-5 flex flex-wrap gap-3"><a href="{{ route('projects.documents.index', $project) }}" class="rm-primary-link" wire:navigate><flux:icon.document-plus class="size-4" /> Tambahkan PDF</a><a href="{{ route('projects.edit', $project) }}" class="rm-secondary-link" wire:navigate>Ubah proyek</a></div></section>
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-            <div class="space-y-6"><x-research.panel title="Alur kerja riset" subtitle="Hasil disimpan setiap tahap. Pemilihan artikel dan persetujuan hasil tetap di tangan Anda."><div class="space-y-4 p-5"><div class="flex flex-wrap items-center justify-between gap-3"><p class="text-sm">Status: <strong>{{ __('workflow.'.($run?->status ?? 'not_started')) }}</strong></p><a href="{{ route('projects.agents', $project) }}" class="text-sm text-accent-content" wire:navigate>Lihat monitor agen →</a></div>
-                @if($run?->status === 'awaiting_paper_selection')<a class="rm-primary-link" href="{{ route('projects.literature.index', $project) }}" wire:navigate>Pilih artikel untuk dianalisis</a>
-                @elseif($run?->status === 'awaiting_approval')<p class="text-sm text-muted">Tinjau matriks, kandidat celah, dan tanda verifikasi sebelum menyetujui hasil.</p><form action="{{ route('projects.workflow.approve', $project) }}" method="POST">@csrf<label class="mb-3 flex items-start gap-2 text-xs leading-5"><input type="checkbox" name="approval" value="1" required class="mt-1 size-4 accent-blue-600">Saya sudah meninjau sumber, status verifikasi, dan batasan hasil penelitian ini.</label><button class="rm-primary-link">Setujui dan selesaikan riset</button></form>
-                @elseif($run?->status === 'failed')<p class="text-sm text-danger">{{ data_get($run->workflow_state, 'error') }}</p><form action="{{ route('projects.workflow.resume', $project) }}" method="POST">@csrf<button class="rm-primary-link">Lanjutkan dari tahap tersimpan</button></form>
-                @elseif(!$run || in_array($run->status, ['completed','cancelled']))<form action="{{ route('projects.workflow.start', $project) }}" method="POST">@csrf<button class="rm-primary-link"><flux:icon.play class="size-4" /> Mulai riset multiagen</button></form>
-                @else<p role="status" class="text-sm text-muted">Pekerjaan masuk antrean lokal. Monitor agen memperbarui progres secara otomatis.</p><form action="{{ route('projects.workflow.cancel', $project) }}" method="POST">@csrf<button class="rm-secondary-link">Batalkan alur kerja</button></form><details><summary class="cursor-pointer text-xs text-muted">Pemulihan bila antrean terhenti</summary><form action="{{ route('projects.workflow.resume', $project) }}" method="POST" class="mt-3">@csrf<button class="rm-secondary-link">Lanjutkan dari tahap tersimpan</button></form></details>@endif
-            </div></x-research.panel>
-            <x-research.panel title="Riwayat proyek"><ol class="divide-y divide-line">@forelse($project->history as $entry)<li class="flex justify-between gap-3 p-5 text-sm"><span>{{ __('history.'.$entry->action) }}</span><time class="text-xs text-muted">{{ $entry->created_at->format('d M Y H:i') }}</time></li>@empty<li class="p-5 text-sm text-muted">Belum ada perubahan.</li>@endforelse</ol></x-research.panel></div>
-            <aside class="space-y-6"><x-research.panel title="Pengaturan penelitian"><dl class="space-y-4 p-5 text-sm">@foreach(['Topik' => $project->topic, 'Disiplin' => $project->discipline, 'Kata kunci' => $project->keywords, 'Tujuan' => $project->objectives, 'Tahun publikasi' => ($project->year_from ?? 'Terbuka').' – '.($project->year_to ?? 'Terbuka'), 'Target artikel' => $project->target_papers] as $label => $value)<div><dt class="text-xs text-muted">{{ $label }}</dt><dd class="mt-1 whitespace-pre-wrap break-words">{{ $value ?: 'Belum ditentukan' }}</dd></div>@endforeach</dl></x-research.panel>
-            <div class="rm-panel space-y-4 p-5"><form action="{{ route('projects.duplicate', $project) }}" method="POST">@csrf<button class="rm-secondary-link w-full">Duplikasi pengaturan</button></form><details><summary class="cursor-pointer text-xs text-danger">Hapus proyek</summary><p class="my-3 text-xs leading-5 text-muted">Proyek beserta PDF dan hasilnya akan dihapus. Metadata artikel yang dipakai proyek lain tetap tersimpan.</p><form action="{{ route('projects.destroy', $project) }}" method="POST">@csrf @method('DELETE')<button class="rm-secondary-link w-full text-danger">Hapus proyek dan data lokalnya</button></form></details></div></aside>
-        </div>
+<x-layouts::app title="Proyek riset">
+    @php($projectFormErrors = $errors->hasAny(['title', 'topic', 'research_question', 'research_mode', 'target_papers', 'language', 'keywords', 'discipline', 'year_from', 'year_to', 'description', 'objectives']))
+    <div class="space-y-6" x-data="{ editing: @js($projectFormErrors && !$projectEditLocked) }">
+        <x-research.project-nav :project="$project">
+            <x-slot:action>
+                <div class="flex max-w-full flex-wrap items-center gap-2">
+                    <flux:modal.trigger name="project-settings">
+                        <button type="button" class="rm-secondary-link" aria-haspopup="dialog"><flux:icon.document-text class="size-4" /> Detail penelitian</button>
+                    </flux:modal.trigger>
+                    <flux:dropdown position="bottom" align="end">
+                    <button type="button" aria-label="Tindakan proyek lainnya" class="rm-secondary-link px-3!"><flux:icon.ellipsis-horizontal class="size-5" /></button>
+                    <flux:menu>
+                    <form action="{{ route('projects.destroy', $project) }}" method="POST" x-on:submit="if (!window.confirm('Hapus proyek beserta PDF dan seluruh hasil risetnya? Tindakan ini tidak dapat dibatalkan.')) $event.preventDefault()">
+                        @csrf
+                        @method('DELETE')
+                        <flux:menu.item as="button" type="submit" variant="danger" icon="trash">Hapus proyek</flux:menu.item>
+                    </form>
+                    </flux:menu>
+                    </flux:dropdown>
+                </div>
+            </x-slot:action>
+        </x-research.project-nav>
+
+        <flux:modal name="project-settings" x-data x-init="$el.querySelector('dialog').setAttribute('aria-labelledby', 'project-settings-heading'); @js($projectFormErrors) && $nextTick(() => $flux.modal('project-settings').show())" focusable class="w-full max-w-4xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-0!">
+            <section id="project-settings" aria-labelledby="project-settings-heading">
+                <h2 id="project-settings-heading" class="border-b border-line p-5 pr-14 text-lg font-semibold sm:px-6">Detail penelitian</h2>
+                <div class="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 sm:px-6">
+                    <p class="text-xs text-muted">{{ $projectEditLocked ? 'Pengaturan dan koleksi terkunci selama permintaan AI masih berjalan.' : 'Tekan Ubah proyek untuk mengedit isian.' }}</p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" class="rm-secondary-link disabled:cursor-not-allowed disabled:opacity-50" x-on:click="editing = true; $nextTick(() => $refs.projectEdit.querySelector('[name=title]').focus())" aria-controls="project-edit-form" x-bind:aria-expanded="editing" x-bind:disabled="editing || @js($projectEditLocked)" @disabled($projectEditLocked)><flux:icon.pencil class="size-4" /> Ubah proyek</button>
+                        <flux:modal.trigger name="project-info">
+                            <button type="button" class="rm-secondary-link" aria-haspopup="dialog"><flux:icon.information-circle class="size-4" /> Informasi proyek</button>
+                        </flux:modal.trigger>
+                    </div>
+                </div>
+                @if($projectEditLocked)
+                    <form method="POST" action="{{ route('projects.workflow.cancel', $project) }}" class="px-5 pt-3 sm:px-6">
+                        @csrf
+                        <button class="text-xs font-medium text-danger hover:underline">Hentikan proses aktif</button>
+                    </form>
+                @endif
+                @include('projects.form', ['inline' => true])
+            </section>
+        </flux:modal>
+        <flux:modal name="project-info" x-data x-init="$el.querySelector('dialog').setAttribute('aria-labelledby', 'project-info-heading')" focusable class="w-full max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto p-0!">
+            <section id="project-info" aria-labelledby="project-info-heading">
+                <h2 id="project-info-heading" class="border-b border-line p-5 pr-14 text-lg font-semibold sm:px-6">Informasi proyek</h2>
+                <dl class="grid gap-x-8 gap-y-5 p-5 text-sm sm:grid-cols-2 sm:p-6">
+                    @foreach([
+                        'Status proyek' => ['draft' => 'Draf', 'in_progress' => 'Dalam proses', 'completed' => 'Selesai'][$project->status] ?? __('workflow.'.$project->status),
+                        'Artikel dalam koleksi' => $project->papers_count,
+                        'Artikel dipilih' => $project->selected_papers_count,
+                        'Dokumen PDF' => $project->documents_count,
+                        'Laporan tersimpan' => $project->reports_count + $project->review_count,
+                        'Dibuat' => $project->created_at?->format('d M Y, H:i') ?? 'Belum dicatat',
+                        'Terakhir diperbarui' => $project->updated_at?->format('d M Y, H:i') ?? 'Belum dicatat',
+                    ] as $label => $value)
+                        <div><dt class="text-xs text-muted">{{ $label }}</dt><dd class="mt-1 break-words leading-6">{{ $value }}</dd></div>
+                    @endforeach
+                </dl>
+            </section>
+        </flux:modal>
+        @include('research.collection')
     </div>
 </x-layouts::app>

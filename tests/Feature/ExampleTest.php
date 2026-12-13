@@ -5,10 +5,12 @@ namespace Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/** Memeriksa ExampleTest melalui kondisi awal, aksi yang dijalankan, serta assertion hasil dan efek samping. */
 class ExampleTest extends TestCase
 {
     use RefreshDatabase;
 
+    // Skenario: Halaman utama mengembalikan respons HTTP berhasil.
     public function test_returns_a_successful_response(): void
     {
         $response = $this->get(route('home'));

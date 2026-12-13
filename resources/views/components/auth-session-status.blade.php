@@ -1,4 +1,4 @@
-@props([
+{{-- Tampilkan status sesi hanya jika tersedia; gabungkan atribut pemanggil dengan kelas tampilan status. --}}@props([
     'status',
 ])
 

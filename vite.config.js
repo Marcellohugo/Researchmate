@@ -2,7 +2,9 @@ import tailwindcss from '@tailwindcss/vite';
 import laravel from 'laravel-vite-plugin';
 import { defineConfig } from 'vite';
 
+// Konfigurasi build CSS/JS dan dev server untuk integrasi Laravel Vite.
 export default defineConfig({
+    // Plugin Laravel menentukan entrypoint dan refresh Blade; Tailwind menghasilkan utilitas CSS.
     plugins: [
         laravel({
             input: [
@@ -13,6 +15,7 @@ export default defineConfig({
         }),
         tailwindcss(),
     ],
+    // Dev server mengizinkan pemuatan lintas origin dan mengabaikan direktori dependency/cache/alat pengembangan.
     server: {
         cors: true,
         watch: {

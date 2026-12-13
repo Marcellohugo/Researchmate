@@ -1,4 +1,6 @@
 .git
+.codex-build
+.chart-data-*
 .github
 .env
 .env.*
@@ -8,6 +10,7 @@ node_modules
 vendor
 output
 storage
+docs/evaluation/reviews*.json
 bootstrap/cache/*.php
 public/build
 public/hot

@@ -5,24 +5,159 @@ declare(strict_types=1);
 namespace App\Services\Documents;
 
 use App\Models\ResearchProject;
-use App\Services\AI\SenopatiService;
+use App\Services\AI\OllamaService;
 
+/** Mengubah pertanyaan beserta konteks riset menjadi embedding untuk menemukan cuplikan PDF yang relevan. */
 class RetrievalService
 {
-    public function __construct(private SenopatiService $ai, private VectorSearchService $search) {}
+    /** Menyediakan gateway embedding dan pencarian vektor proyek. */
+    public function __construct(private OllamaService $ai, private VectorSearchService $search) {}
 
-    /** @return list<array<string, mixed>> */
+    /**
+     * Menghentikan pencarian jika belum ada dokumen terindeks, lalu membatasi panjang konteks sebelum membuat embedding.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function retrieve(ResearchProject $project, string $question): array
     {
         if (! $project->documents()->where('extraction_status', 'indexed')->exists()) {
             return [];
         }
 
+        $titles = [];
+        foreach ($project->projectPapers()->with('paper')->get() as $membership) {
+            $metadata = $membership->metadata_overrides ?? [];
+            $title = array_key_exists('title', $metadata) ? $metadata['title'] : $membership->paper->title;
+            if (! is_string($title)) {
+                continue;
+            }
+            foreach (array_unique([$title, explode(':', $title, 2)[0]]) as $candidate) {
+                $candidate = $this->normalizeTitle($candidate);
+                if (mb_strlen($candidate) >= 24 && count(explode(' ', $candidate)) >= 4) {
+                    $titles[$candidate][] = $membership->paper_id;
+                }
+            }
+        }
+        // Cocokkan judul panjang lebih dahulu agar subjudul membedakan artikel dengan judul utama yang sama.
+        uksort($titles, static fn (string $a, string $b): int => strlen($b) <=> strlen($a));
+        $remaining = ' '.$this->normalizeTitle($question).' ';
+        $matches = [];
+        foreach ($titles as $title => $ids) {
+            $remaining = str_replace(' '.$title.' ', ' ', $remaining, $count);
+            if ($count > 0) {
+                $matches = array_merge($matches, $ids);
+            }
+        }
+        $matches = array_values(array_unique($matches));
+
+        // Gabungkan topik, pertanyaan penelitian, kata kunci, dan pertanyaan terbaru agar retrieval mengikuti arah proyek saat ini.
         $input = 'Topik riset: '.mb_substr($project->topic, 0, 255)
             ."\nPertanyaan riset: ".mb_substr($project->research_question, 0, 1000)
             ."\nKata kunci: ".mb_substr($project->keywords ?? '', 0, 500)
             ."\nPertanyaan pengguna: ".mb_substr($question, 0, 4000);
 
-        return $this->search->search($project, $this->ai->generateEmbedding(mb_substr($input, 0, 6000)), (int) config('ai.retrieval_limit', 5));
+        // A long title already constrains the PDF. Embed the actual question so
+        // a section on methods can outrank the title page or bibliography.
+        $focus = trim($remaining);
+        if ($matches && mb_strlen($focus) >= 15) {
+            $input = $focus;
+        }
+        $embedding = $this->ai->generateEmbedding(mb_substr($input, 0, 6000));
+        $limit = (int) config('ai.retrieval_limit', 5);
+        $includeReferences = (bool) preg_match('/\b(?:daftar pustaka|referensi(?:nya)?|rujukan(?:nya)?|bibliografi|bibliography|references?|cited|doi|dikutip|disitasi|dirujuk)\b/u', $focus);
+        $pool = min(30, $limit * 3);
+        if ($matches === []) {
+            $chunks = $this->search->search($project, $embedding, $includeReferences ? $limit : $pool);
+
+            return array_slice($this->filterReferences($chunks, $includeReferences), 0, $limit);
+        }
+
+        // Satu embedding, kuota bergilir per artikel. Skor tinggi satu PDF tidak boleh menyingkirkan PDF pembanding.
+        $groups = [];
+        foreach (array_slice($matches, 0, $limit) as $paperId) {
+            $chunks = $this->search->search($project, $embedding, $pool, $paperId);
+            foreach ($this->rerank($this->filterReferences($chunks, $includeReferences), $focus) as $rank => $chunk) {
+                $groups[$rank][] = $chunk;
+            }
+        }
+
+        return array_slice(array_merge(...$groups), 0, $limit);
+    }
+
+    /**
+     * Judul di daftar pustaka tidak membuktikan temuan penulis. Pertahankan
+     * potongan campuran yang masih memuat uraian sebelum daftar pustaka.
+     *
+     * @param  list<array<string, mixed>>  $chunks
+     * @return list<array<string, mixed>>
+     */
+    private function filterReferences(array $chunks, bool $includeReferences): array
+    {
+        if ($includeReferences) {
+            return $chunks;
+        }
+
+        return array_values(array_filter($chunks, static function (array $chunk): bool {
+            $text = trim($chunk['content']);
+            if (preg_match('/\b(?:references|bibliography|daftar pustaka)\s+/iu', $text, $heading, PREG_OFFSET_CAPTURE)
+                && $heading[0][1] > 40) {
+                return true;
+            }
+            $dois = preg_match_all('~\b(?:doi\s*:\s*|doi\.org/)10\.\d{4,9}/~iu', $text);
+            $entries = preg_match_all('/\((?:19|20)\d{2}[a-z]?\)\.|\[\d{1,3}\]\s+\p{Lu}\./u', $text);
+
+            return $dois < 3 || $entries < 3;
+        }));
+    }
+
+    /**
+     * Fuse semantic rank with exact terminology and explicit counts. A short
+     * candidate pool keeps the number of excerpts sent to the model unchanged.
+     *
+     * @param  list<array<string, mixed>>  $chunks
+     * @return list<array<string, mixed>>
+     */
+    private function rerank(array $chunks, string $focus): array
+    {
+        $terms = array_unique(array_filter(explode(' ', $focus), fn (string $term): bool => mb_strlen($term) >= 4
+            && ! in_array($term, ['artikel', 'dalam', 'apakah', 'yang', 'dengan', 'dari', 'pada', 'sumber', 'untuk', 'serta', 'this', 'that', 'what', 'with', 'from'], true)));
+        $askSample = preg_match('/\b(berapa|jumlah|ukuran|how many|sample size|sampel akhir)\b/u', $focus)
+            && preg_match('/\b(sampel|peserta|responden|mahasiswa|pengajar|guru|partisipan|sample|students|participants|respondents)(?:nya)?\b/u', $focus);
+        $askMetadata = preg_match('/\b(penerbit|terbit|copyright|license|lisensi|editor|doi|penulis|authors?|publisher|pendanaan|funding|declaration|pernyataan|mengaku)\b/u', $focus);
+        $askScale = preg_match('/\b(skala|scale|likert)\b/u', $focus);
+        $askAdvice = preg_match('/\b(saran|anjuran|disarankan|dianjurkan|rekomendasi|menyarankan|recommendations?|should|suggestions?)\b/u', $focus);
+        $ranks = [];
+        foreach ($chunks as $index => $chunk) {
+            $text = $this->normalizeTitle($chunk['content']);
+            $hits = count(array_intersect($terms, explode(' ', $text)));
+            $sample = 0;
+            if ($askSample) {
+                if (preg_match('/\b(?:final sample|sampel akhir|n\s*=\s*\d+)\b/iu', $chunk['content'])) {
+                    $sample = .16;
+                } elseif (preg_match('/\b(?!(?:19|20)\d\d\b)\d+\s+(?:(?:university|college|undergraduate|postgraduate|orang)\s+)?(?:students|teachers|participants|respondents|mahasiswa|guru|peserta|responden)\b/iu', $chunk['content'])) {
+                    $sample = .10;
+                }
+            }
+            $score = 1 / (5 + $index) + min($hits, 4) * .04 + $sample;
+            if ($askScale && preg_match('/\b(?:likert|skala)\b/iu', $text)) {
+                $score += preg_match('/\b\d+\s*=\s*\pL/iu', $chunk['content']) ? .24 : .08;
+            }
+            if ($askAdvice && preg_match('/\b(should|recommend\w*|ought to|sebaiknya|merekomendasikan|menyarankan)\b/iu', $text)) {
+                $score += .12;
+            }
+            // Permintaan informasi terbit tetap dapat mengutamakan bagian administratif PDF.
+            if (! $askMetadata && preg_match('/\b(creative commons|conflict of interest|publisher s note|author contributions|copyright|hak cipta)\b/u', $text)) {
+                $score -= .22;
+            }
+            $ranks[$index] = $score;
+        }
+        arsort($ranks);
+
+        return array_map(fn (int $index): array => $chunks[$index], array_keys($ranks));
+    }
+
+    private function normalizeTitle(string $value): string
+    {
+        return trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($value)) ?? '');
     }
 }

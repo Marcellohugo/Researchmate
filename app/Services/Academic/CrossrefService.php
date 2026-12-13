@@ -8,9 +8,14 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
+/** Mengambil dan memvalidasi metadata DOI dari Crossref dengan cache untuk mengurangi permintaan berulang. */
 class CrossrefService
 {
-    /** @return array<string, mixed>|null */
+    /**
+     * Menormalisasi DOI, mengambil metadata selama satu jam, dan membedakan sumber tidak ditemukan dari kegagalan API.
+     *
+     * @return array<string, mixed>|null
+     */
     public function metadata(string $doi): ?array
     {
         $normalized = OpenAlexService::normalizeDoi($doi);
@@ -34,6 +39,7 @@ class CrossrefService
             if (! $response->successful()) {
                 throw new \RuntimeException('Crossref tidak dapat diakses. Metadata belum diverifikasi.');
             }
+            // HTTP sukses belum cukup: metadata harus berbentuk objek dengan DOI yang sama persis setelah normalisasi.
             $message = $response->json('message');
             if (! is_array($message) || OpenAlexService::normalizeDoi($message['DOI'] ?? null) !== $normalized) {
                 throw new \RuntimeException('Metadata Crossref tidak cocok dengan DOI yang diminta.');

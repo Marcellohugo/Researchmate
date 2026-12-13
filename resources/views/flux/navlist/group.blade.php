@@ -1,10 +1,10 @@
-@props([
+{{-- Grup navigasi memakai disclosure jika expandable dan heading tersedia; selain itu tampilkan judul biasa atau slot tanpa judul. --}}@props([
     'expandable' => false,
     'expanded' => true,
     'heading' => null,
 ])
 
-<?php if ($expandable && $heading): ?>
+{{-- Grup berjudul dapat dilipat hanya ketika expandable aktif; status expanded menentukan kondisi awal. --}}<?php if ($expandable && $heading): ?>
 
 <ui-disclosure
     {{ $attributes->class('group/disclosure') }}

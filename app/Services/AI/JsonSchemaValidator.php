@@ -7,11 +7,17 @@ namespace App\Services\AI;
 use RuntimeException;
 use stdClass;
 
+/** Memvalidasi subset skema JSON yang digunakan keluaran AI secara rekursif sambil melaporkan jalur kesalahan. */
 class JsonSchemaValidator
 {
-    /** @param array<string, mixed> $schema */
+    /**
+     * Memeriksa kombinasi skema, tipe, enum, properti wajib, isi daftar, panjang teks, dan rentang angka.
+     *
+     * @param  array<string, mixed>  $schema
+     */
     public function validate(mixed $value, array $schema, string $path = '$'): void
     {
+        // anyOf memerlukan setidaknya satu skema cocok; oneOf memerlukan tepat satu, dengan validasi kandidat secara rekursif.
         foreach (['anyOf', 'oneOf'] as $combination) {
             if (isset($schema[$combination])) {
                 $matches = 0;
@@ -30,6 +36,7 @@ class JsonSchemaValidator
             }
         }
 
+        // Petakan tipe JSON ke tipe PHP tanpa coercion agar integer, string, objek, daftar, dan null tetap berbeda.
         $types = (array) ($schema['type'] ?? []);
         $valid = $types === [];
         foreach ($types as $type) {
@@ -47,6 +54,7 @@ class JsonSchemaValidator
         if (! $valid || (isset($schema['enum']) && ! in_array($value, $schema['enum'], true))) {
             throw new RuntimeException("Nilai JSON tidak valid pada {$path}.");
         }
+        // Objek diperiksa untuk field wajib dan properti tambahan, lalu setiap nilai divalidasi memakai jalur error lengkap.
         if ($value instanceof stdClass) {
             $properties = $schema['properties'] ?? [];
             foreach ($schema['required'] ?? [] as $field) {
@@ -62,6 +70,7 @@ class JsonSchemaValidator
                 }
             }
         }
+        // Daftar diperiksa batas jumlah elemen dan skema setiap item sebelum batas string/numerik diterapkan.
         if (is_array($value)) {
             if (count($value) < ($schema['minItems'] ?? 0) || count($value) > ($schema['maxItems'] ?? PHP_INT_MAX)) {
                 throw new RuntimeException("Jumlah elemen JSON tidak valid pada {$path}.");

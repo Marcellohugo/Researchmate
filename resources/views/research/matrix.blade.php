@@ -1,3 +1,90 @@
-<x-layouts::app title="Matriks literatur"><div class="space-y-6"><x-research.project-nav :project="$project" />
-    <x-research.panel title="Matriks perbandingan literatur" subtitle="Kutipan yang cocok belum menjamin ketepatan interpretasi. Periksa tiap temuan dan atribusinya pada sumber asli."><div class="p-5" x-data="{search:'',sort:'title'}"><div class="mb-4 flex flex-wrap gap-3"><input class="rm-input max-w-md" type="search" x-model="search" aria-label="Cari dalam matriks" placeholder="Cari judul, metode, atau temuan…"><select x-model="sort" class="rm-input w-auto" aria-label="Urutkan matriks"><option value="title">Judul A–Z</option><option value="year">Tahun terbaru</option></select></div><div class="overflow-x-auto"><table class="w-full min-w-[950px] text-left text-xs"><thead class="bg-canvas text-muted"><tr>@foreach(['Artikel / Penulis','Tahun','Tujuan','Metode / Desain','Sampel / Variabel','Temuan','Keterbatasan / Bukti'] as $column)<th class="p-3">{{ $column }}</th>@endforeach</tr></thead><tbody class="divide-y divide-line" x-effect="[...$el.children].sort((a,b) => sort === 'year' ? Number(b.dataset.year)-Number(a.dataset.year) : a.dataset.title.localeCompare(b.dataset.title)).forEach(row => $el.appendChild(row))">@forelse($analyses as $analysis)@php($data = $analysis->structured_analysis ?? [])<tr data-title="{{ $analysis->paper->title }}" data-year="{{ $analysis->paper->publication_year ?? 0 }}" x-show="$el.textContent.toLowerCase().includes(search.toLowerCase())"><td class="max-w-64 p-3 align-top"><strong>{{ $analysis->paper->title }}</strong><p class="mt-2 text-muted">{{ collect($analysis->paper->authors ?? [])->map(fn($a) => is_array($a) ? ($a['name'] ?? $a['display_name'] ?? '') : $a)->implode(', ') ?: 'Penulis belum tersedia' }}</p><x-research.status class="mt-2">{{ __('evidence.'.$analysis->evidence_level) }}</x-research.status><p class="mt-2 text-[10px] text-muted">{{ __('evidence.'.data_get($data,'analysis_status','insufficient_evidence')) }}</p></td><td class="p-3 align-top">{{ $analysis->paper->publication_year ?? '—' }}</td>@foreach(['research_objective','methodology','sample','main_findings'] as $field)<td class="max-w-64 whitespace-pre-wrap p-3 align-top">{{ is_array(data_get($data,$field)) ? implode('; ',data_get($data,$field)) : (data_get($data,$field) ?: 'Tidak dilaporkan') }}@if($field === 'methodology')<p class="mt-2 text-muted">{{ data_get($data,'research_design') }}</p>@elseif($field === 'sample')<p class="mt-2 text-muted">{{ is_array(data_get($data,'variables')) ? implode('; ',data_get($data,'variables')) : data_get($data,'variables') }}</p>@endif</td>@endforeach<td class="max-w-64 p-3 align-top"><p>{{ is_array(data_get($data,'limitations')) ? implode('; ',data_get($data,'limitations')) : (data_get($data,'limitations') ?: 'Tidak dilaporkan') }}</p><details class="mt-3"><summary class="cursor-pointer font-semibold text-accent-content">Periksa sumber dan ekstraksi</summary>@foreach(data_get($data,'evidence_references',[]) as $evidence)@if(data_get($evidence,'chunk_id'))<a href="{{ route('projects.evidence',[$project,data_get($evidence,'chunk_id')]) }}" class="mt-2 block text-accent-content" wire:navigate>Sumber #{{ data_get($evidence,'chunk_id') }} @if(data_get($evidence,'page_number'))· hal. {{ data_get($evidence,'page_number') }}@endif</a>@else<p class="mt-2 text-muted">{{ data_get($evidence,'quote',data_get($evidence,'evidence_text','Bukti abstrak')) }}</p>@endif@endforeach<pre class="mt-3 max-h-80 overflow-auto whitespace-pre-wrap text-[10px]">{{ json_encode($data,JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre></details></td></tr>@empty<tr data-title="" data-year="0"><td colspan="7" class="p-10 text-center text-muted">Matriks muncul setelah tahap analisis. Mulai alur riset dari ringkasan proyek.</td></tr>@endforelse</tbody></table></div></div></x-research.panel>
-</div></x-layouts::app>
+@php
+    $dimensions = [
+        'research_design' => 'Desain penelitian', 'sample' => 'Sampel',
+        'methodology' => 'Metode', 'variables' => 'Variabel',
+        'main_findings' => 'Temuan utama', 'limitations' => 'Keterbatasan',
+    ];
+    $matrix = [];
+    foreach ($papers as $source) {
+        $saved = $analysesByPaper->get($source->id);
+        if ($saved?->evidence_level !== 'full_text') {
+            continue;
+        }
+        $values = [];
+        foreach ($dimensions as $field => $caption) {
+            $value = $saved->structured_analysis[$field] ?? null;
+            if (is_array($value)) {
+                $value = implode(', ', array_filter($value, 'is_string'));
+            }
+            $values[$field] = is_string($value) && trim($value) !== '' ? trim($value) : 'Tidak dilaporkan';
+        }
+        $matrix[] = [
+            'title' => $source->title,
+            'year' => $source->publication_year,
+            'url' => route('projects.literature.show', [$project, $source]).'#article-analysis',
+            'limited' => ($saved->structured_analysis['analysis_status'] ?? null) !== 'supported',
+            'values' => $values,
+        ];
+    }
+@endphp
+@if(count($matrix) >= 2)
+    <details id="project-matrix" class="rm-disclosure" x-data="{ articles: @js($matrix), pair: [0, 1], focusField: '' }"
+        x-init="if (location.hash === '#project-matrix') $el.open = true">
+        <summary><flux:icon.table-cells class="size-5 shrink-0 text-accent-content" /> Bandingkan artikel <span class="rm-count">{{ count($matrix) }} siap</span></summary>
+        <div class="border-t border-line">
+            <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
+                <p class="text-sm text-muted">Bandingkan hasil analisis dua PDF. Klik judul untuk memeriksa sumber.</p>
+                <select aria-label="Aspek perbandingan" class="rm-input sm:w-auto" x-model="focusField">
+                    <option value="">Semua aspek</option>
+                    @foreach($dimensions as $field => $caption)
+                        <option value="{{ $field }}">{{ $caption }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <table class="rm-matrix">
+                <caption class="sr-only">Matriks perbandingan dua artikel dalam koleksi</caption>
+                <thead>
+                    <tr>
+                        <th scope="col" class="hidden w-1/5 sm:table-cell">Aspek</th>
+                        @foreach([0, 1] as $side)
+                            <th scope="col">
+                                @if(count($matrix) > 2)
+                                    <div class="relative mb-2 flex min-h-10 w-fit items-center gap-2 rounded-lg border border-line bg-surface px-3 text-xs font-medium focus-within:outline-2 focus-within:outline-accent">
+                                        Ganti artikel <flux:icon.chevron-down class="size-4" />
+                                        <select class="absolute inset-0 size-full cursor-pointer opacity-0" aria-label="Ganti artikel {{ $side + 1 }}" x-model.number="pair[{{ $side }}]">
+                                            @foreach($matrix as $index => $item)
+                                                <option value="{{ $index }}" x-bind:disabled="pair[{{ 1 - $side }}] === {{ $index }}">{{ $item['title'] }} {{ $item['year'] ? '('.$item['year'].')' : '' }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                @endif
+                                <a class="text-accent-content hover:underline" x-bind:href="articles[pair[{{ $side }}]].url" x-text="articles[pair[{{ $side }}]].title"></a>
+                                <div class="mt-1 flex flex-wrap gap-x-2 text-xs font-normal">
+                                    <span class="text-muted" x-text="articles[pair[{{ $side }}]].year"></span>
+                                    <span class="text-warning" x-cloak x-show="articles[pair[{{ $side }}]].limited">Bukti terbatas</span>
+                                </div>
+                            </th>
+                        @endforeach
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($dimensions as $field => $caption)
+                        <tr x-show="!focusField || focusField === '{{ $field }}'">
+                            <th class="hidden sm:table-cell" scope="row">{{ $caption }}</th>
+                            @foreach([0, 1] as $side)
+                                <td>
+                                    <span class="mb-1 block text-xs font-semibold text-muted sm:hidden">{{ $caption }}</span>
+                                    <span class="whitespace-pre-line" x-text="articles[pair[{{ $side }}]].values.{{ $field }}"></span>
+                                </td>
+                            @endforeach
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            <div class="flex flex-wrap items-center justify-between gap-x-4 border-t border-line px-4 py-2 text-sm sm:px-5">
+                <span class="text-muted">Tinjauan pustaka mencakup seluruh {{ count($matrix) }} artikel yang siap dirangkum.</span>
+                <a href="#project-review" class="rm-text-link">Ke tinjauan pustaka <flux:icon.arrow-down class="size-4" /></a>
+            </div>
+        </div>
+    </details>
+@endif

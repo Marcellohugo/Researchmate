@@ -5,19 +5,21 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Models\PaperChunk;
-use App\Services\AI\SenopatiService;
+use App\Services\AI\OllamaService;
 use App\Services\Documents\QdrantService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
+/** Menyiapkan koleksi Qdrant dan mengirim ulang embedding PostgreSQL tanpa mengubah potongan sumber. */
 class SetupVectorCommand extends Command
 {
     protected $signature = 'ai:setup-vector';
 
     protected $description = 'Siapkan Qdrant dan sinkronkan embedding tersimpan tanpa menghapus data PostgreSQL.';
 
-    public function handle(SenopatiService $ai, QdrantService $qdrant): int
+    // Deteksi dimensi model dan sinkronkan embedding tersimpan dalam batch 100 chunk dengan kode keluar yang jelas.
+    public function handle(OllamaService $ai, QdrantService $qdrant): int
     {
         try {
             if (DB::connection()->getDriverName() !== 'pgsql') {

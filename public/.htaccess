@@ -5,20 +5,20 @@
 
     RewriteEngine On
 
-    # Handle Authorization Header
+    # Teruskan header Authorization ke PHP agar autentikasi bearer dapat membacanya.
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
-    # Handle X-XSRF-Token Header
+    # Teruskan token XSRF ke PHP untuk validasi CSRF.
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
-    # Redirect Trailing Slashes If Not A Folder...
+    # Kanoniskan URL dengan menghapus slash akhir kecuali path adalah direktori nyata.
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_URI} (.+)/$
     RewriteRule ^ %1 [L,R=301]
 
-    # Send Requests To Front Controller...
+    # Berkas/direktori nyata dilayani langsung; URL lain diteruskan ke router Laravel.
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]

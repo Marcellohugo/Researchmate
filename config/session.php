@@ -18,6 +18,7 @@ return [
     |
     */
 
+    // Backend penyimpanan sesi login; database menjadi pilihan bawaan.
     'driver' => env('SESSION_DRIVER', 'database'),
 
     /*
@@ -32,8 +33,10 @@ return [
     |
     */
 
+    // Masa tidak aktif maksimum sesi dalam menit.
     'lifetime' => (int) env('SESSION_LIFETIME', 120),
 
+    // Mengakhiri cookie sesi ketika browser ditutup bila diaktifkan.
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 
     /*
@@ -47,6 +50,7 @@ return [
     |
     */
 
+    // Mengenkripsi payload sesi sebelum ditulis ke penyimpanan.
     'encrypt' => env('SESSION_ENCRYPT', false),
 
     /*
@@ -60,6 +64,7 @@ return [
     |
     */
 
+    // Direktori penyimpanan bila driver sesi berkas dipakai.
     'files' => storage_path('framework/sessions'),
 
     /*
@@ -73,6 +78,7 @@ return [
     |
     */
 
+    // Koneksi database atau Redis khusus sesi; null memakai koneksi bawaan.
     'connection' => env('SESSION_CONNECTION'),
 
     /*
@@ -86,6 +92,7 @@ return [
     |
     */
 
+    // Tabel penyimpanan sesi untuk driver database.
     'table' => env('SESSION_TABLE', 'sessions'),
 
     /*
@@ -101,6 +108,7 @@ return [
     |
     */
 
+    // Cache store yang dipakai driver sesi berbasis cache.
     'store' => env('SESSION_STORE'),
 
     /*
@@ -114,6 +122,7 @@ return [
     |
     */
 
+    // Peluang pembersihan sesi kedaluwarsa pada satu permintaan: 2 dari 100.
     'lottery' => [2, 100],
 
     /*
@@ -127,6 +136,7 @@ return [
     |
     */
 
+    // Nama cookie sesi, dengan nama aplikasi sebagai nilai bawaan.
     'cookie' => env(
         'SESSION_COOKIE',
         Str::slug((string) env('APP_NAME', 'laravel')).'-session',
@@ -143,6 +153,7 @@ return [
     |
     */
 
+    // Path URL yang menerima cookie sesi.
     'path' => env('SESSION_PATH', '/'),
 
     /*
@@ -156,6 +167,7 @@ return [
     |
     */
 
+    // Domain yang menerima cookie sesi; null mengikuti host permintaan.
     'domain' => env('SESSION_DOMAIN'),
 
     /*
@@ -169,6 +181,7 @@ return [
     |
     */
 
+    // Membatasi pengiriman cookie pada HTTPS bila diaktifkan.
     'secure' => env('SESSION_SECURE_COOKIE'),
 
     /*
@@ -182,6 +195,7 @@ return [
     |
     */
 
+    // Mencegah JavaScript membaca cookie sesi.
     'http_only' => env('SESSION_HTTP_ONLY', true),
 
     /*
@@ -199,6 +213,7 @@ return [
     |
     */
 
+    // Kebijakan cookie lintas situs untuk membatasi pengiriman pada permintaan antar situs.
     'same_site' => env('SESSION_SAME_SITE', 'lax'),
 
     /*
@@ -212,6 +227,7 @@ return [
     |
     */
 
+    // Mengikat cookie lintas situs ke situs tingkat atas bila didukung browser.
     'partitioned' => env('SESSION_PARTITIONED_COOKIE', false),
 
     /*
@@ -228,6 +244,7 @@ return [
     |
     */
 
+    // Format JSON untuk menghindari pemulihan objek PHP dari sesi.
     'serialization' => 'json',
 
 ];

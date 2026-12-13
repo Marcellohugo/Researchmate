@@ -6,9 +6,11 @@ use App\Models\ResearchProject;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
+// Factory menyediakan proyek riset mode offline dengan pemilik baru dan pertanyaan contoh yang konsisten.
 /** @extends Factory<ResearchProject> */
 class ResearchProjectFactory extends Factory
 {
+    // Setiap pembuatan proyek juga membuat pengguna bila pemanggil tidak menentukan user_id.
     /** @return array<string, mixed> */
     public function definition(): array
     {

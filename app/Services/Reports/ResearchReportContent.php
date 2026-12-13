@@ -10,21 +10,29 @@ use App\Services\Academic\CitationFormatter;
 use App\Services\Academic\ProjectPaperMetadata;
 use Illuminate\Support\Str;
 
+/** Menyusun konten laporan dari hasil satu run, termasuk analisis, bukti, celah, dan daftar pustaka. */
 class ResearchReportContent
 {
+    /** Menyediakan formatter sitasi dan lapisan koreksi metadata khusus proyek. */
     public function __construct(private CitationFormatter $citations, private ProjectPaperMetadata $metadata) {}
 
-    /** @return array{title: string, subtitle: string, sections: list<array{heading: string, paragraphs: list<string>, table?: array{headers: list<string>, rows: list<list<string>>}}> } */
+    /**
+     * Mengumpulkan hasil run dan membangun bagian laporan dengan status bukti serta keterbatasan penggunaannya.
+     *
+     * @return array{title: string, subtitle: string, sections: list<array{heading: string, paragraphs: list<string>, table?: array{headers: list<string>, rows: list<list<string>>}}> }
+     */
     public function build(ResearchProject $project, ResearchRun $run, string $style = 'apa'): array
     {
         $state = $run->workflow_state ?? [];
         $plan = $run->research_plan ?: ($state['planning'] ?? []);
         $snapshot = $state['project_snapshot'] ?? [];
+        // Ambil analisis, celah, dan klaim hanya untuk run yang diekspor agar hasil historis tidak tercampur.
         $analyses = $project->analyses()->where('run_id', $run->id)->with('paper')->get();
         $claims = $run->claims()->with('evidence.paper')->get();
         $gaps = $run->gaps()->get();
         $paperIds = $analyses->pluck('paper_id')->merge($claims->flatMap(fn ($claim) => $claim->evidence->pluck('paper_id')))->unique()->values();
         $papers = $project->papers()->whereIn('papers.id', $paperIds)->orderBy('papers.id')->get();
+        // Nomor sumber konsisten dipakai ulang untuk detail artikel, bukti klaim, dan daftar pustaka.
         $numberByPaper = [];
         $references = [];
         foreach ($papers as $index => $paper) {
@@ -39,7 +47,7 @@ class ResearchReportContent
             'heading' => 'Ringkasan penelitian',
             'paragraphs' => [
                 'Pertanyaan riset: '.($snapshot['research_question'] ?? ($plan['research_question'] ?? $project->research_question)),
-                'Status laporan: '.($run->status === 'completed' ? 'Disetujui oleh pengguna.' : 'Draf; menunggu persetujuan pengguna.'),
+                'Status laporan: '.($run->status === 'completed' && (int) ($state['approved_by'] ?? 0) === $project->user_id && ! empty($state['approved_at']) ? 'Disetujui oleh pengguna.' : 'Draf; menunggu persetujuan pengguna.'),
                 'Mode literatur: '.(($snapshot['research_mode'] ?? $project->research_mode) === 'offline' ? 'Koleksi PDF proyek.' : 'Penelusuran metadata dan koleksi PDF proyek.'),
                 'Koleksi yang dianalisis: '.$analyses->count().' artikel. Gaya daftar pustaka: '.strtoupper($style).'.',
             ],
@@ -59,6 +67,7 @@ class ResearchReportContent
             }
         }
         $sections[] = ['heading' => 'Sintesis literatur', 'paragraphs' => $synthesisText];
+        // Bangun tabel ringkas dan bagian analisis rinci dari data yang sama tanpa membuat temuan baru.
         $matrixRows = [];
         foreach ($analyses as $analysis) {
             $paper = $this->metadata->apply($analysis->paper, $project);
@@ -85,6 +94,7 @@ class ResearchReportContent
             }
             $sections[] = ['heading' => 'Analisis artikel '.($numberByPaper[$paper->id] ?? '').' '.$paper->title, 'paragraphs' => $paragraphs];
         }
+        // Sertakan alasan, metodologi, status bukti, serta batas kandidat celah sebagai teks laporan.
         $gapText = [];
         foreach ($gaps as $gap) {
             $gapText[] = $gap->title.': '.$gap->description;
@@ -116,12 +126,13 @@ class ResearchReportContent
         $sections[] = ['heading' => 'Batas analisis dan penggunaan', 'paragraphs' => [
             'Kandidat celah berdasarkan koleksi proyek, bukan bukti bahwa suatu topik belum pernah diteliti. Kutipan yang cocok tidak menjamin ketepatan interpretasi ilmiah. Status verified bukan jaminan kebenaran ilmiah atau kualitas penelitian.',
             'Pengolahan teks PDF memerlukan teks yang dapat diekstrak; OCR belum tersedia. Analisis teks tidak memeriksa gambar dan tabel yang gagal diekstrak. Detail dapat terlewat saat peringkasan antar-batch. Hasil memerlukan tinjauan ilmiah oleh manusia.',
-            'Mode literatur offline membatasi sumber pada dokumen lokal. Chat, agen, dan embedding memakai gateway Senopati dan memerlukan internet. Metadata offline tidak diverifikasi melalui layanan eksternal. Persetujuan pengguna tidak mengubah batas tersebut.',
+            'Mode literatur offline membatasi sumber pada dokumen lokal. Chat, agen, dan embedding memakai model Qwen melalui Ollama di komputer lokal. Metadata offline tidak diverifikasi melalui layanan eksternal. Persetujuan pengguna tidak mengubah batas tersebut.',
         ]];
 
         return ['title' => (string) ($snapshot['title'] ?? $project->title), 'subtitle' => 'Tinjauan literatur dan kandidat celah penelitian', 'sections' => $sections];
     }
 
+    /** Menerjemahkan kode status bukti dengan mempertahankan kode jika terjemahan belum tersedia. */
     private function status(string $status): string
     {
         $label = __('evidence.'.$status);
@@ -129,6 +140,7 @@ class ResearchReportContent
         return is_string($label) && $label !== 'evidence.'.$status ? $label : $status;
     }
 
+    /** Mengubah daftar atau nilai skalar menjadi teks ringkas dan memberi penanda untuk nilai yang tidak dilaporkan. */
     private function text(mixed $value): string
     {
         if (is_array($value)) {
@@ -138,7 +150,11 @@ class ResearchReportContent
         return is_scalar($value) ? trim(preg_replace('/\s+/u', ' ', (string) $value) ?? (string) $value) : 'Tidak dilaporkan';
     }
 
-    /** @param array<string, mixed> $report */
+    /**
+     * Mengubah struktur laporan menjadi Markdown dengan paragraf, heading, dan tabel yang telah di-escape.
+     *
+     * @param  array<string, mixed>  $report
+     */
     public function markdown(array $report): string
     {
         $lines = ['# '.$report['title'], '', $report['subtitle'], ''];
@@ -149,6 +165,7 @@ class ResearchReportContent
                 $lines[] = $paragraph;
                 $lines[] = '';
             }
+            // Escape newline dan pipa pada sel agar isi teks tidak merusak struktur tabel Markdown.
             if (! empty($section['table']['rows'])) {
                 $escape = fn (string $text): string => str_replace(["\r", "\n", '|'], ['', ' ', '\\|'], $text);
                 $lines[] = '| '.implode(' | ', array_map($escape, $section['table']['headers'])).' |';

@@ -1,4 +1,4 @@
-@props([
+{{-- Header autentikasi menerima title dan description untuk judul halaman serta penjelasan formulir. --}}@props([
     'title',
     'description',
 ])

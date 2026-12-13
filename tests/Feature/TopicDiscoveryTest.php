@@ -13,10 +13,12 @@ use App\Services\Documents\RetrievalService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+/** Memeriksa TopicDiscoveryTest melalui kondisi awal, aksi yang dijalankan, serta assertion hasil dan efek samping. */
 class TopicDiscoveryTest extends TestCase
 {
     use RefreshDatabase;
 
+    // Skenario: Retrieval topik mengurutkan hanya artikel proyek menurut skor kemiripan dan mengecualikan artikel asing.
     public function test_discovery_uses_topic_retrieval_to_rank_only_project_papers(): void
     {
         $project = ResearchProject::factory()->create(['topic' => 'Pendidikan']);
@@ -39,6 +41,7 @@ class TopicDiscoveryTest extends TestCase
         $run = $project->runs()->create(['status' => 'discovering']);
         $result = app(ToolRegistry::class)->execute(app(DiscoveryAgent::class), 'search_project_documents', ['query' => 'AI di kampus'], new AgentContext($project, $run));
 
+        // Periksa hasil, isi penyimpanan, atau request tercatat sesuai kontrak skenario.
         $this->assertSame([$papers[1]->id, $papers[0]->id], array_column($result['papers'], 'id'));
         $this->assertSame(0.9, $result['papers'][0]['topic_similarity']);
         $this->assertNotContains($foreign->id, array_column($result['papers'], 'id'));

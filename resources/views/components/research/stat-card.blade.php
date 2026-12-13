@@ -1,4 +1,4 @@
-@props(['label', 'icon', 'phase'])
+{{-- Kartu placeholder menerima label, icon, dan phase; tanda strip menegaskan data belum tersedia tanpa mengarang angka. --}}@props(['label', 'icon', 'phase'])
 
 <section class="rm-panel p-5">
     <div class="flex items-center justify-between gap-3">

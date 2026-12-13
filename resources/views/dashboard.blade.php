@@ -1,11 +1,50 @@
-<x-layouts::app title="Dasbor"><div class="space-y-6">
-    <div class="flex flex-wrap items-start justify-between gap-4"><div><p class="text-xs text-muted">Selamat datang, {{ auth()->user()->name }}</p><h1 class="mt-2 text-2xl font-bold">Dasbor riset</h1><p class="mt-2 text-sm text-muted">Satu ruang untuk pertanyaan, literatur, dan bukti penelitian Anda.</p></div><a href="{{ route('projects.create') }}" class="rm-primary-link" wire:navigate><flux:icon.plus class="size-4" /> Proyek baru</a></div>
-    <x-research.notice />
-    <section class="rm-hero rounded-2xl p-6 sm:p-8"><div class="max-w-2xl"><p class="rm-eyebrow text-accent-content">Dari pertanyaan menuju pemahaman</p><h2 class="mt-3 text-2xl font-bold leading-tight sm:text-3xl">Riset yang terarah.<br>Bukti yang dapat ditelusuri.</h2><p class="mt-4 text-sm leading-7 text-muted">Unggah sumber asli dan jalankan enam agen AI untuk menyusun rencana, menganalisis literatur, serta meninjau kandidat celah riset. Anda memilih artikel dan menyetujui hasilnya.</p><div class="mt-5 flex gap-3"><a class="rm-primary-link" href="{{ route('projects.index') }}" wire:navigate>Buka ruang penelitian <flux:icon.arrow-right class="size-4" /></a><a class="rm-secondary-link" href="{{ route('ai.settings') }}" wire:navigate>Periksa koneksi AI</a></div></div></section>
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">@foreach($stats as $label=>$value)<article class="rm-panel p-5"><p class="text-xs font-medium text-muted">{{ $label }}</p><p class="mt-3 text-3xl font-bold">{{ number_format($value) }}</p><p class="mt-2 text-[11px] text-muted">Data milik akun Anda</p></article>@endforeach</div>
-    <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]"><div class="space-y-6">
-        <x-research.panel title="Proyek terbaru" subtitle="Lanjutkan penelitian dari tahap terakhir."><x-slot:action><a href="{{ route('projects.index') }}" class="text-xs font-semibold text-accent-content" wire:navigate>Semua proyek →</a></x-slot:action><div class="divide-y divide-line">@forelse($projects as $project)<a href="{{ route('projects.show',$project) }}" class="flex items-start gap-4 p-5 transition hover:bg-canvas" wire:navigate><span class="rm-icon-box"><flux:icon.folder class="size-5" /></span><div class="min-w-0 flex-1"><h3 class="text-sm font-semibold">{{ $project->title }}</h3><p class="mt-1 line-clamp-2 text-xs leading-6 text-muted">{{ $project->research_question }}</p><p class="mt-2 text-[11px] text-muted">{{ $project->papers_count }} artikel · {{ $project->documents_count }} PDF · {{ $project->updated_at->diffForHumans() }}</p></div><flux:icon.chevron-right class="size-4 text-muted" /></a>@empty<div class="p-10 text-center"><flux:icon.folder-open class="mx-auto size-10 text-muted" /><h3 class="mt-4 text-sm font-semibold">Ruang untuk ide penelitian Anda</h3><p class="mt-2 text-xs leading-6 text-muted">Belum ada proyek. Mulai dengan pertanyaan yang ingin Anda teliti.</p><a href="{{ route('projects.create') }}" class="rm-primary-link mt-5" wire:navigate>Buat proyek pertama</a></div>@endforelse</div></x-research.panel>
-        <x-research.panel title="Aktivitas riset" :subtitle="$activeCount.' alur kerja aktif atau menunggu tinjauan Anda.'"><div class="divide-y divide-line">@forelse($runs as $run)<a class="flex flex-wrap justify-between gap-3 p-5" href="{{ route('projects.agents',$run->project) }}" wire:navigate><div><p class="text-sm font-medium">{{ $run->project->title }}</p><p class="mt-1 text-xs text-muted">{{ $run->created_at->format('d M Y H:i') }}</p></div><x-research.status :tone="$run->status === 'completed' ? 'green' : 'blue'">{{ __('workflow.'.$run->status) }}</x-research.status></a>@empty<p class="p-6 text-sm text-muted">Belum ada eksekusi agen. Progres nyata akan muncul setelah alur riset dimulai.</p>@endforelse</div></x-research.panel>
-        <x-research.panel title="Enam agen, satu alur berbasis bukti"><ol class="grid gap-3 p-5 sm:grid-cols-3">@foreach(['Perencanaan','Penelusuran','Analisis dokumen','Sintesis literatur','Kandidat celah','Verifikasi bukti'] as $name)<li class="rounded-xl border border-line bg-canvas p-4"><span class="text-xs font-bold text-accent-content">{{ str_pad((string)$loop->iteration,2,'0',STR_PAD_LEFT) }}</span><p class="mt-2 text-xs font-semibold">{{ $name }}</p></li>@endforeach</ol></x-research.panel>
-    </div><aside class="space-y-6"><x-research.panel title="Gateway Senopati" subtitle="Status terakhir dari pemeriksaan koneksi."><div class="p-5"><x-research.status :tone="data_get($health,'connected') ? 'green' : 'amber'">{{ $health ? (data_get($health,'connected') ? 'Terhubung' : 'Tidak terhubung') : 'Belum diperiksa' }}</x-research.status><p class="mt-3 text-xs leading-6 text-muted">{{ data_get($health,'message','Periksa koneksi untuk memastikan model benar-benar tersedia.') }}</p><dl class="mt-5 space-y-4 text-xs"><div><dt class="text-muted">Model percakapan</dt><dd class="mt-1 break-all font-mono">{{ config('ai.chat_model') }}</dd></div><div><dt class="text-muted">Model embedding</dt><dd class="mt-1 break-all font-mono">{{ config('ai.embed_model') }}</dd></div></dl><a href="{{ route('ai.settings') }}" class="rm-secondary-link mt-5 w-full text-xs" wire:navigate>Pengaturan AI</a></div></x-research.panel><div class="rounded-xl border border-dashed border-line p-5"><p class="rm-eyebrow text-muted">Riset yang dapat diaudit</p><p class="mt-3 text-xs leading-6 text-muted">Klaim penting harus merujuk sumber. Metadata yang belum diperiksa dan hasil yang memerlukan tinjauan ditandai secara terbuka.</p></div></aside></div>
-</div></x-layouts::app>
+{{-- Dasbor menampilkan pencarian proyek pengguna. --}}
+<x-layouts::app title="Dasbor">
+    <div class="space-y-6">
+        <div class="rm-page-header rm-masthead">
+            <div class="min-w-0">
+                <h1 class="rm-page-title">Dasbor riset</h1>
+                <p class="rm-page-description">Buka proyek untuk melanjutkan penelitian Anda.</p>
+            </div>
+            <a href="{{ route('projects.create') }}" class="rm-primary-link" wire:navigate>
+                <flux:icon.plus class="size-4" /> Proyek baru
+            </a>
+        </div>
+
+        <x-research.notice />
+
+        <x-research.panel title="Proyek riset">
+            <x-slot:action><span class="text-sm text-muted">{{ $projects->total() }} proyek{{ request()->filled('search') ? ' ditemukan' : '' }}</span></x-slot:action>
+            <form action="{{ route('dashboard') }}" method="GET" class="flex flex-wrap items-center gap-2 border-b border-line p-5" role="search" aria-label="Pencarian proyek">
+                <input type="search" name="search" aria-label="Cari proyek" placeholder="Cari judul atau pertanyaan riset…" maxlength="200" value="{{ request('search') }}" class="rm-input min-w-0 flex-1">
+                <button class="rm-secondary-link">Cari</button>
+                @if(request()->filled('search'))<a href="{{ route('dashboard') }}" class="px-2 py-2 text-sm text-muted hover:text-ink" wire:navigate>Hapus pencarian</a>@endif
+            </form>
+            <div class="divide-y divide-line">
+                @forelse ($projects as $project)
+                    <article class="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-5 sm:px-6">
+                    <a href="{{ route('projects.show', $project) }}" class="group flex min-w-0 flex-[1_1_28rem] items-start gap-4 rounded-lg" wire:navigate>
+                        <span class="rm-icon-box hidden sm:flex"><flux:icon.folder class="size-5" /></span>
+                        <div class="min-w-0 flex-1">
+                            <h3 class="break-words text-base font-semibold group-hover:text-accent-content">{{ $project->title }}</h3>
+                            <p class="mt-1 line-clamp-2 break-words text-sm leading-6 text-muted">{{ $project->research_question }}</p>
+                            <p class="mt-2 text-xs text-muted">{{ $project->papers_count }} artikel · {{ $project->documents_count }} PDF · {{ $project->updated_at->diffForHumans() }}</p>
+                        </div>
+                        <flux:icon.chevron-right class="size-4 shrink-0 text-muted" />
+                    </a>
+                    @if($project->latest_review_id)
+                        <a href="{{ route('projects.reviews.show', [$project, $project->latest_review_id]) }}" class="rm-secondary-link text-xs" aria-label="Baca draf: {{ $project->title }}" wire:navigate><flux:icon.document-text class="size-4" /> Baca draf</a>
+                    @endif
+                    </article>
+                @empty
+                    <div class="px-6 py-10 text-center">
+                        <h3 class="text-sm font-semibold">{{ request()->filled('search') ? 'Belum ada proyek yang sesuai' : 'Mulai penelitian pertama Anda' }}</h3>
+                        <p class="mx-auto mt-2 max-w-sm text-sm leading-6 text-muted">{{ request()->filled('search') ? 'Coba kata kunci lain atau hapus pencarian.' : 'Buat proyek untuk mengumpulkan literatur dan menelusuri bukti penelitian.' }}</p>
+                        @unless(request()->filled('search'))<a href="{{ route('projects.create') }}" class="rm-secondary-link mt-5" wire:navigate>Buat proyek pertama</a>@endunless
+                    </div>
+                @endforelse
+            </div>
+            @if($projects->hasPages())<div class="border-t border-line p-5">{{ $projects->links() }}</div>@endif
+        </x-research.panel>
+    </div>
+</x-layouts::app>

@@ -14,12 +14,21 @@ use App\Models\ResearchRun;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
+/** Menjalankan satu tahap alur riset, menyimpan hasil dan status, serta menjadwalkan tahap lanjutan secara aman. */
 class AgentOrchestrator
 {
+    /** Menyediakan pemilih agen dan validator bukti yang digunakan saat hasil tahap disimpan. */
     public function __construct(private AgentRegistry $agents, private ToolRegistry $tools) {}
 
+    /** Mengunci run, menjalankan atau memakai ulang tahap, mengelola revisi/kegagalan, dan melepas kunci sebelum melanjutkan. */
     public function run(ResearchRun $run): void
     {
+        if (($run->workflow_state['execution_mode'] ?? null) === 'independent') {
+            $this->runIndependent($run);
+
+            return;
+        }
+        // PostgreSQL memakai advisory lock pada koneksi; backend lain memakai cache lock agar satu run tidak diproses bersamaan.
         $postgres = DB::getDriverName() === 'pgsql';
         $lock = Cache::lock('research-run:'.$run->id, 1860);
         $acquired = $postgres ? (bool) DB::selectOne('SELECT pg_try_advisory_lock(?) AS acquired', [-$run->id])?->acquired : $lock->get();
@@ -28,6 +37,7 @@ class AgentOrchestrator
         }
         $next = false;
         try {
+            // Baca status terbaru sebelum bekerja; checkpoint pengguna, run selesai, dan pembatalan harus menghentikan inferensi.
             $run->refresh();
             if (in_array($run->status, ['awaiting_paper_selection', 'awaiting_approval', 'completed', 'cancelled'], true)) {
                 return;
@@ -35,6 +45,7 @@ class AgentOrchestrator
             if ($run->status === 'failed' && $run->retry_count > (int) config('ai.max_retries', 2)) {
                 return;
             }
+            // Validasi tahap terhadap daftar yang didukung sebelum memilih agen dan checkpoint revisi.
             $stage = $run->current_stage ?: 'planning';
             if (! in_array($stage, WorkflowStateManager::STAGES, true)) {
                 throw new \RuntimeException('Status alur tersimpan tidak valid.');
@@ -48,8 +59,10 @@ class AgentOrchestrator
                 ->update(['status' => $stage, 'started_at' => $run->started_at ?? now()]) !== 1) {
                 return;
             }
+            // Identitas tahap dan nomor revisi memungkinkan hasil selesai dipakai ulang setelah worker terhenti.
             $step = AgentStep::query()->firstOrCreate(['run_id' => $run->id, 'step_name' => $stepName], ['agent_name' => $agent->name(), 'status' => 'pending']);
             $started = microtime(true);
+            // Kirim hanya keluaran tahap yang diperlukan agar konteks tidak membesar dan data tahap lain tidak tercampur.
             $input = match ($stage) {
                 'planning', 'discovering' => ['research_plan' => $run->research_plan ?? []],
                 'analyzing' => [],
@@ -57,6 +70,7 @@ class AgentOrchestrator
                 'identifying_gaps' => array_intersect_key($state, array_flip(['analyzing', 'synthesizing', 'revision_feedback'])),
                 'verifying' => array_intersect_key($state, array_flip(['analyzing', 'synthesizing', 'identifying_gaps'])),
             };
+            // Jangan kirim isi referensi yang ditolak kembali sebagai sumber model; simpan hanya jumlah penolakannya.
             if (isset($input['analyzing']['analyses'])) {
                 $input['analyzing']['analyses'] = array_map(
                     fn (array $analysis): array => array_diff_key($analysis, ['invalid_references' => true]) + ['invalid_reference_count' => count($analysis['invalid_references'] ?? [])],
@@ -65,12 +79,14 @@ class AgentOrchestrator
             }
             $context = new AgentContext($project, $run, $input);
             try {
+                // Checkpoint completed dipakai ulang tanpa inferensi baru agar retry tidak menggandakan pekerjaan.
                 if ($step->status === 'completed') {
                     $output = $step->output_payload ?? [];
                 } else {
                     $step->update(['status' => 'running', 'input_payload' => $input, 'started_at' => now(), 'completed_at' => null, 'duration_ms' => null, 'error_message' => null]);
                     $output = $agent->execute($context)->output;
                 }
+                // Simpan hasil, checkpoint, dan status berikutnya secara atomik dengan urutan lock proyek lalu run.
                 $next = DB::transaction(function () use ($run, $step, $stage, $output, $context, $started): bool {
                     ResearchProject::query()->whereKey($context->project->id)->lockForUpdate()->firstOrFail();
                     $locked = ResearchRun::query()->whereKey($run->id)->lockForUpdate()->firstOrFail();
@@ -88,6 +104,7 @@ class AgentOrchestrator
                         'analyzing' => 'synthesizing', 'synthesizing' => 'identifying_gaps', 'identifying_gaps' => 'verifying',
                         'verifying' => 'awaiting_approval',
                     };
+                    // Verifikasi boleh meminta ulang sintesis, dengan batas revisi otomatis paling banyak dua putaran.
                     if ($stage === 'verifying' && ($output['revision_requested'] ?? false)) {
                         $revision = (int) ($state['revision_count'] ?? 0);
                         if ($revision < min(2, (int) config('ai.max_retries', 2))) {
@@ -104,6 +121,7 @@ class AgentOrchestrator
                     return in_array($status, WorkflowStateManager::STAGES, true);
                 });
             } catch (AnalysisPendingException) {
+                // Analisis bertahap yang menyerahkan batch berikutnya bukan kegagalan; kembalikan langkah ke pending.
                 $next = DB::transaction(function () use ($run, $step): bool {
                     ResearchProject::query()->whereKey($run->project_id)->lockForUpdate()->firstOrFail();
                     $locked = ResearchRun::query()->whereKey($run->id)->lockForUpdate()->firstOrFail();
@@ -119,6 +137,7 @@ class AgentOrchestrator
                     return true;
                 });
             } catch (\Throwable $exception) {
+                // Rekam error terbatas, durasi, dan maksimal 30 riwayat kegagalan tanpa menimpa pembatalan.
                 DB::transaction(function () use ($run, $step, $stage, $started, $exception): void {
                     ResearchProject::query()->whereKey($run->project_id)->lockForUpdate()->firstOrFail();
                     $locked = ResearchRun::query()->whereKey($run->id)->lockForUpdate()->firstOrFail();
@@ -138,27 +157,113 @@ class AgentOrchestrator
                 throw $exception;
             }
         } finally {
+            // Lepaskan lock meskipun agen gagal atau keluar lebih awal supaya worker berikutnya tidak tertahan.
             if ($postgres) {
                 DB::selectOne('SELECT pg_advisory_unlock(?)', [-$run->id]);
             } else {
                 $lock->release();
             }
         }
+        // Antrekan giliran berikutnya setelah lock dilepas; checkpoint pengguna tidak dijalankan otomatis.
         if ($next) {
             RunResearchWorkflow::dispatch($run->id);
         }
     }
 
-    /** @param array<string, mixed> $output */
+    private function runIndependent(ResearchRun $run): void
+    {
+        $postgres = DB::getDriverName() === 'pgsql';
+        $lock = Cache::lock('research-run:'.$run->id, 1860);
+        $acquired = $postgres ? (bool) DB::selectOne('SELECT pg_try_advisory_lock(?) AS acquired', [-$run->id])?->acquired : $lock->get();
+        if (! $acquired) {
+            return;
+        }
+        $continue = false;
+        try {
+            $run->refresh();
+            if (in_array($run->status, ['completed', 'failed', 'cancelled'], true)) {
+                return;
+            }
+            $state = $run->workflow_state ?? [];
+            $action = $state['action'] ?? '';
+            if (! in_array($action, IndependentResearchActions::ACTIONS, true)) {
+                throw new \RuntimeException('Aksi AI tersimpan tidak valid.');
+            }
+            $context = new AgentContext($run->project, $run, $state['input'] ?? []);
+            $step = $run->steps()->firstOrCreate(['step_name' => 'independent:'.$action], ['agent_name' => $this->agents->get($action)->name(), 'status' => 'pending']);
+            if (ResearchRun::query()->whereKey($run->id)->whereIn('status', ['pending', $action])
+                ->update(['status' => $action, 'started_at' => $run->started_at ?? now()]) !== 1) {
+                $step->update(['status' => 'cancelled', 'completed_at' => now()]);
+
+                return;
+            }
+            $step->update(['status' => 'running', 'started_at' => now()]);
+            $started = microtime(true);
+            try {
+                $output = $this->agents->get($action)->execute($context)->output;
+                DB::transaction(function () use ($run, $context, $action, $step, $output, $started): void {
+                    ResearchProject::query()->whereKey($run->project_id)->lockForUpdate()->firstOrFail();
+                    $locked = ResearchRun::query()->whereKey($run->id)->lockForUpdate()->firstOrFail();
+                    if (in_array($locked->status, ['completed', 'failed', 'cancelled'], true)) {
+                        $step->update(['status' => 'cancelled', 'completed_at' => now()]);
+
+                        return;
+                    }
+                    $this->persist($action, $output, $context);
+                    $state = $locked->workflow_state ?? [];
+                    $state[$action] = $output;
+                    $locked->update(['status' => 'completed', 'finished_at' => now(), 'workflow_state' => $state] + ($action === 'planning' ? ['research_plan' => $output] : []));
+                    $step->update(['status' => 'completed', 'output_payload' => $output, 'completed_at' => now(), 'duration_ms' => (int) ((microtime(true) - $started) * 1000)]);
+                    IndependentResearchActions::advanceAnalysisBatch($locked);
+                });
+            } catch (AnalysisPendingException) {
+                $continue = DB::transaction(function () use ($run, $step): bool {
+                    ResearchProject::query()->whereKey($run->project_id)->lockForUpdate()->firstOrFail();
+                    $locked = ResearchRun::query()->whereKey($run->id)->lockForUpdate()->firstOrFail();
+                    if ($locked->status === 'cancelled') {
+                        $step->update(['status' => 'cancelled', 'completed_at' => now()]);
+
+                        return false;
+                    }
+                    $step->update(['status' => 'pending']);
+
+                    return true;
+                });
+            } catch (\Throwable $exception) {
+                IndependentResearchActions::fail($run, $exception);
+                $step->update(['status' => $run->fresh()?->status === 'cancelled' ? 'cancelled' : 'failed', 'error_message' => mb_substr($exception->getMessage(), 0, 2000), 'completed_at' => now()]);
+            }
+        } catch (\Throwable $exception) {
+            IndependentResearchActions::fail($run, $exception);
+        } finally {
+            if ($postgres) {
+                DB::selectOne('SELECT pg_advisory_unlock(?)', [-$run->id]);
+            } else {
+                $lock->release();
+            }
+        }
+        // Hanya lanjutkan batch artikel yang sama; tidak pernah menjadwalkan agen lain.
+        if ($continue) {
+            RunResearchWorkflow::dispatch($run->id);
+        }
+    }
+
+    /**
+     * Memetakan keluaran tiap tahap ke analisis, klaim beserta bukti, celah riset, dan status metadata proyek.
+     *
+     * @param  array<string, mixed>  $output
+     */
     private function persist(string $stage, array $output, AgentContext $context): void
     {
         $project = $context->project;
+        // Simpan analisis berdasarkan proyek, artikel, dan run; status pivot mencerminkan hasil eksekusi aktif.
         if ($stage === 'analyzing') {
             foreach ($output['analyses'] as $analysis) {
                 PaperAnalysis::query()->updateOrCreate(['project_id' => $project->id, 'paper_id' => $analysis['paper_id'], 'run_id' => $context->run->id], ['structured_analysis' => $analysis, 'evidence_level' => $analysis['source_access_level'], 'analysis_model' => config('ai.chat_model')]);
                 $project->papers()->updateExistingPivot($analysis['paper_id'], ['analysis_status' => $analysis['analysis_status']]);
             }
         }
+        // Bangun ulang klaim run ini dan hanya simpan referensi yang lolos kecocokan sumber.
         if ($stage === 'synthesizing') {
             Claim::query()->where('run_id', $context->run->id)->delete();
             foreach ($output['claims'] as $item) {
@@ -169,6 +274,7 @@ class AgentOrchestrator
                 }
             }
         }
+        // Bukti pendukung harus sekaligus berada dalam koleksi proyek dan dirujuk oleh kutipan yang valid.
         if ($stage === 'identifying_gaps') {
             ResearchGap::query()->where('run_id', $context->run->id)->delete();
             foreach ($output['gaps'] as $item) {
@@ -185,9 +291,10 @@ class AgentOrchestrator
                 ]);
             }
         }
+        // Terapkan hasil pemeriksaan pada klaim run ini dan metadata pivot proyek, bukan metadata artikel global.
         if ($stage === 'verifying') {
             foreach ($output['checks'] as $check) {
-                Claim::query()->where('run_id', $context->run->id)->whereKey($check['claim_id'])->update(['verification_status' => $check['status']]);
+                Claim::query()->where('project_id', $project->id)->where('run_id', $context->input['claim_run_id'] ?? $context->run->id)->whereKey($check['claim_id'])->update(['verification_status' => $check['status']]);
             }
             foreach ($output['metadata_checks'] as $check) {
                 $projectPaper = $project->projectPapers()->where('paper_id', $check['paper_id'])->lockForUpdate()->first();

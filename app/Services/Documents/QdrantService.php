@@ -10,8 +10,10 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
+/** Menangani koleksi, penulisan, pencarian, dan pembersihan vektor Qdrant dengan validasi batas proyek serta model. */
 class QdrantService
 {
+    /** Membentuk nama koleksi dari prefiks, hash model, dan dimensi setelah memvalidasi komponennya. */
     public function collection(string $model, int $dimensions): string
     {
         $prefix = (string) config('ai.qdrant_collection', 'researchmate');
@@ -22,8 +24,10 @@ class QdrantService
         return $prefix.'_'.substr(hash('sha256', $model), 0, 16).'_'.$dimensions;
     }
 
+    /** Membuat koleksi jika belum ada, memeriksa konfigurasi Cosine, lalu menyiapkan indeks payload filter. */
     public function ensureCollection(string $model, int $dimensions): void
     {
+        // Nama koleksi memisahkan model/dimensi; respons 404 membuat koleksi dan 409 menoleransi perlombaan pembuatan.
         $name = $this->collection($model, $dimensions);
         $response = $this->request('GET', '/collections/'.$name, allowed: [404]);
         if ($response->status() === 404) {
@@ -36,12 +40,17 @@ class QdrantService
         }
     }
 
+    /** Memastikan koleksi model tersedia dan konfigurasi dimensi serta metriknya cocok. */
     public function checkCollection(string $model, int $dimensions): void
     {
         $this->validateCollection($this->request('GET', '/collections/'.$this->collection($model, $dimensions)), $dimensions);
     }
 
-    /** @param iterable<PaperChunk> $chunks */
+    /**
+     * Mengelompokkan potongan berdasarkan koleksi, memvalidasi embedding, dan menulis titik dalam batch.
+     *
+     * @param  iterable<PaperChunk>  $chunks
+     */
     public function upsertChunks(iterable $chunks): void
     {
         $groups = [];
@@ -57,6 +66,7 @@ class QdrantService
             $chunk->loadMissing('document');
             $groups[$name]['model'] = $model;
             $groups[$name]['dimensions'] = $dimensions;
+            // Payload Qdrant hanya membawa ID/filter; teks privat tetap dibaca dari PostgreSQL.
             $groups[$name]['points'][] = [
                 'id' => $chunk->id, 'vector' => $vector,
                 'payload' => [
@@ -77,6 +87,8 @@ class QdrantService
     }
 
     /**
+     * Mencari vektor serupa hanya pada ID potongan proyek yang masih sah di basis data.
+     *
      * @param  list<float>  $vector
      * @param  list<int>  $chunkIds
      * @return list<array{id: int, score: float}>
@@ -90,13 +102,14 @@ class QdrantService
         if ($chunkIds === []) {
             return [];
         }
+        // Filter wajib menggabungkan proyek, model, dimensi, dan ID chunk yang masih aktif pada database.
         $data = $this->request('POST', '/collections/'.$this->collection($model, count($vector)).'/points/query', [
             'query' => $vector, 'limit' => $limit, 'with_payload' => false, 'with_vector' => false,
             'filter' => ['must' => [
                 ['key' => 'project_id', 'match' => ['value' => $projectId]],
                 ['key' => 'embedding_model', 'match' => ['value' => $model]],
                 ['key' => 'embedding_dimensions', 'match' => ['value' => count($vector)]],
-                // PostgreSQL remains authoritative after a rollback, reindex, or deletion.
+                // PostgreSQL tetap menjadi acuan setelah rollback, reindex, atau penghapusan.
                 ['has_id' => $chunkIds],
             ]],
         ])->json('result.points');
@@ -104,6 +117,7 @@ class QdrantService
             throw new RuntimeException('Qdrant mengembalikan hasil pencarian yang tidak valid.');
         }
         $results = [];
+        // Tolak ID tidak sah, duplikasi, skor nonnumerik, atau skor tak berhingga sebelum mengembalikan hasil.
         foreach ($data as $point) {
             $id = filter_var($point['id'] ?? null, FILTER_VALIDATE_INT);
             $score = $point['score'] ?? null;
@@ -116,7 +130,11 @@ class QdrantService
         return array_values($results);
     }
 
-    /** @param list<array{id: int, embedding_model: string, embedding_dimensions: int}> $chunks */
+    /**
+     * Menghapus titik tertentu dari koleksi model dan dimensinya dalam batch maksimal 100 ID.
+     *
+     * @param  list<array{id: int, embedding_model: string, embedding_dimensions: int}>  $chunks
+     */
     public function deleteChunks(array $chunks): void
     {
         $groups = [];
@@ -130,22 +148,29 @@ class QdrantService
         }
     }
 
+    /** Menghapus seluruh titik dengan document_id yang sama di koleksi aplikasi. */
     public function deleteDocument(int $documentId): void
     {
         $this->deleteByPayload('document_id', $documentId);
     }
 
+    /** Menghapus seluruh titik dengan project_id yang sama di koleksi aplikasi. */
     public function deleteProject(int $projectId): void
     {
         $this->deleteByPayload('project_id', $projectId);
     }
 
-    /** @param array<mixed> $vector */
+    /**
+     * Memastikan vektor berupa daftar angka berhingga dengan panjang aman dan norma bukan nol.
+     *
+     * @param  array<mixed>  $vector
+     */
     public function validateVector(array $vector): void
     {
         if ($vector === [] || ! array_is_list($vector) || count($vector) > 65536) {
             throw new RuntimeException('Vektor pencarian tidak valid.');
         }
+        // Hitung norma kuadrat untuk menolak vektor nol dan overflow selain memeriksa tiap angka.
         $norm = 0.0;
         foreach ($vector as $number) {
             if ((! is_float($number) && ! is_int($number)) || ! is_finite($number)) {
@@ -158,6 +183,7 @@ class QdrantService
         }
     }
 
+    /** Memeriksa dimensi vektor dan metrik Cosine pada konfigurasi koleksi yang dikembalikan Qdrant. */
     private function validateCollection(Response $response, int $dimensions): void
     {
         if ($response->json('result.config.params.vectors.size') !== $dimensions
@@ -166,6 +192,7 @@ class QdrantService
         }
     }
 
+    /** Menemukan hanya koleksi milik aplikasi lalu menghapus titik yang cocok dengan filter ID. */
     private function deleteByPayload(string $field, int $id): void
     {
         if ($id < 1) {
@@ -175,6 +202,7 @@ class QdrantService
         if (! is_array($collections) || ! array_is_list($collections)) {
             throw new RuntimeException('Daftar koleksi Qdrant tidak valid.');
         }
+        // Pembersihan hanya boleh menyentuh nama koleksi yang mengikuti prefix/hash/dimensi milik aplikasi.
         $prefix = preg_quote((string) config('ai.qdrant_collection', 'researchmate'), '/');
         foreach ($collections as $collection) {
             $name = $collection['name'] ?? null;
@@ -187,12 +215,15 @@ class QdrantService
     }
 
     /**
+     * Mengirim permintaan JSON tanpa redirect, menerapkan autentikasi, dan memvalidasi status HTTP serta badan respons.
+     *
      * @param  array<string, mixed>  $body
      * @param  list<int>  $allowed
      */
     private function request(string $method, string $path, array $body = [], array $allowed = []): Response
     {
         $url = rtrim((string) config('ai.qdrant_url', 'http://127.0.0.1:6333'), '/');
+        // Validasi URL layanan dan larang kredensial, query, atau fragment yang tidak semestinya pada alamat dasar.
         $parts = parse_url($url);
         if (! is_array($parts) || ! in_array($parts['scheme'] ?? '', ['http', 'https'], true)
             || empty($parts['host']) || isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])) {
@@ -208,6 +239,7 @@ class QdrantService
         } catch (ConnectionException) {
             throw new RuntimeException('Qdrant tidak dapat dihubungi. Periksa layanan dan QDRANT_URL.');
         }
+        // Status khusus seperti 404/409 hanya diterima bila pemanggil secara eksplisit mengizinkannya.
         if (in_array($response->status(), $allowed, true)) {
             return $response;
         }

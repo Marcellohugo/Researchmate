@@ -4,6 +4,7 @@
          bootstrap="vendor/autoload.php"
          colors="true"
 >
+    <!-- Pisahkan pengujian unit dan fitur; keduanya memakai bootstrap autoload Composer. -->
     <testsuites>
         <testsuite name="Unit">
             <directory>tests/Unit</directory>
@@ -12,17 +13,20 @@
             <directory>tests/Feature</directory>
         </testsuite>
     </testsuites>
+    <!-- Batasi cakupan source pengukuran ke kode aplikasi, bukan vendor atau fixture. -->
     <source>
         <include>
             <directory>app</directory>
         </include>
     </source>
+    <!-- Lingkungan test mengisolasi cache, email, sesi, dan antrean; TestCase memvalidasi database PostgreSQL khusus. -->
     <php>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
+        <!-- Nama database wajib berakhiran _test/_testing dan DB_URL kosong untuk mencegah perubahan data pengguna. -->
         <env name="DB_CONNECTION" value="pgsql"/>
         <env name="DB_DATABASE" value="researchmate_testing"/>
         <env name="DB_URL" value=""/>

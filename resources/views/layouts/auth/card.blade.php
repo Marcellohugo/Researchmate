@@ -1,7 +1,7 @@
-<!DOCTYPE html>
+{{-- Kerangka autentikasi dengan kartu di tengah, logo kembali ke beranda, head bersama, dan skrip interaktif Flux. --}}<!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
     <head>
-        @include('partials.head')
+        {{-- Gunakan partial bersama agar struktur dan label antarhalaman tetap konsisten. --}}@include('partials.head')
     </head>
     <body class="min-h-screen bg-neutral-100 antialiased dark:bg-linear-to-b dark:from-neutral-950 dark:to-neutral-900">
         <div class="bg-muted flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
@@ -28,6 +28,6 @@
             </flux:toast.group>
         @endpersist
 
-        @fluxScripts
+        {{-- Muat runtime interaksi komponen Flux setelah konten halaman. --}}@fluxScripts
     </body>
 </html>

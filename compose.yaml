@@ -1,15 +1,18 @@
 name: researchmate
 
+# Anchor bersama untuk aplikasi HTTP, worker, inisialisasi, dan pengujian.
 x-app: &app
   image: researchmate:local
   build:
     context: .
     target: runtime
+  # Ambil lingkungan privat dari berkas lokal; interpolasi wajib di bawah menolak kredensial kosong.
   env_file: ${APP_ENV_FILE:-.env}
   environment: &app-environment
     APP_ENV: production
     APP_DEBUG: "false"
     APP_KEY: ${APP_KEY:?Set APP_KEY in .env before starting Docker}
+    APP_URL: ${APP_URL:-http://127.0.0.1:8000}
     LOG_CHANNEL: stderr
     DB_CONNECTION: pgsql
     DB_URL: ""
@@ -18,20 +21,64 @@ x-app: &app
     DB_DATABASE: ${DB_DATABASE:-researchmate}
     DB_USERNAME: ${DB_USERNAME:-researchmate}
     DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    # Kosongkan password administrator pada proses aplikasi; aplikasi memakai role DB_USERNAME.
     POSTGRES_PASSWORD: ""
     QUEUE_CONNECTION: database
+    # Reservasi antrean harus lebih lama daripada timeout worker 1800 detik.
     DB_QUEUE_RETRY_AFTER: 1860
+    OLLAMA_URL: http://ollama:11434
     QDRANT_URL: http://qdrant:6333
     QDRANT_API_KEY: ${QDRANT_API_KEY:?Set QDRANT_API_KEY in .env}
+  # Storage privat dipersistenkan di volume terpisah dari image.
   volumes:
     - app_storage:/var/www/html/storage
+  # Model harus tersedia sebelum aplikasi atau worker menerima pekerjaan AI.
   depends_on:
     postgres:
       condition: service_healthy
     qdrant:
       condition: service_healthy
+    ollama-models:
+      condition: service_completed_successfully
 
 services:
+  # Inferensi Qwen hanya tersedia di jaringan Docker; model bertahan dalam volume.
+  ollama:
+    image: ollama/ollama:0.40.1
+    gpus: all
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_CONTEXT_LENGTH: 16384
+      OLLAMA_NUM_PARALLEL: 1
+      OLLAMA_MAX_LOADED_MODELS: 1
+      OLLAMA_NO_CLOUD: "true"
+      OLLAMA_GO_TEMPLATE: "false"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "OLLAMA_HOST=127.0.0.1:11434 ollama list >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  # Unduh hanya model yang belum tersimpan; instalasi berikutnya memakai cache volume.
+  ollama-models:
+    image: ollama/ollama:0.40.1
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-qwen3.5:2b}
+      OLLAMA_EMBED_MODEL: ${OLLAMA_EMBED_MODEL:-qwen3-embedding:0.6b}
+    entrypoint: ["/bin/sh", "/ollama-models.sh"]
+    volumes:
+      - ./docker/ollama-models.sh:/ollama-models.sh:ro
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+
+  # Layanan HTTP hanya dipublikasikan pada loopback komputer lokal.
   app:
     <<: *app
     ports:
@@ -44,14 +91,18 @@ services:
       retries: 3
       start_period: 20s
 
+  # Worker berjalan sebagai pengguna web dan menyelesaikan job panjang sebelum stop paksa.
   worker:
     <<: *app
     user: www-data
     init: true
     command: ["php", "artisan", "queue:work", "--tries=3", "--timeout=1800", "--sleep=1"]
     restart: unless-stopped
+    # Image Apache memakai SIGWINCH; worker PHP memerlukan SIGTERM untuk menyelesaikan job lalu berhenti.
+    stop_signal: SIGTERM
     stop_grace_period: 1850s
 
+  # PostgreSQL menyimpan data utama; skrip init membuat role aplikasi dan database test terpisah.
   postgres:
     image: postgres:16-bookworm
     environment:
@@ -70,6 +121,7 @@ services:
       timeout: 5s
       retries: 12
 
+  # Indeks vektor memakai kunci API dan volume persisten; port tidak diekspos ke host secara bawaan.
   qdrant:
     image: qdrant/qdrant:v1.15.5
     environment:
@@ -87,12 +139,25 @@ services:
       retries: 20
       start_period: 10s
 
+  # Profile tools menjalankan migrasi dan sinkronisasi indeks sebagai langkah inisialisasi eksplisit.
   init:
     <<: *app
     profiles: [tools]
     user: www-data
     command: ["sh", "-c", "php artisan migrate --force && php artisan ai:setup-vector"]
 
+  # Benchmark nyata menggunakan model yang sama; laporan privat bertahan di app_storage.
+  evaluate:
+    <<: *app
+    profiles: [tools]
+    user: www-data
+    entrypoint: ["researchmate-entrypoint", "php", "artisan", "ai:evaluate"]
+    command: ["--help"]
+    volumes:
+      - app_storage:/var/www/html/storage
+      - ./docs/evaluation:/evaluation:ro
+
+  # Profile test memakai image development serta database researchmate_testing tanpa volume storage produksi.
   tests:
     <<: *app
     profiles: [test]
@@ -105,11 +170,17 @@ services:
       <<: *app-environment
       APP_ENV: testing
       DB_DATABASE: researchmate_testing
-      SENOPATI_API_KEY: test-secret
     volumes: []
+    # Pengujian mock tidak memerlukan GPU atau unduhan model Ollama.
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
     command: ["composer", "ci:check"]
 
 volumes:
   app_storage:
   postgres_data:
   qdrant_data:
+  ollama_data:

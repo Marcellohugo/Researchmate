@@ -1,14 +1,16 @@
-{{-- Credit: Lucide (https://lucide.dev) --}}
+{{-- Ikon empat kotak Lucide; variant menentukan ukuran tampilan tanpa mengubah koordinat dasar viewBox. --}}{{-- Credit: Lucide (https://lucide.dev) --}}
 
-@props([
+{{-- Deklarasikan properti komponen beserta nilai bawaan; atribut lainnya tersedia melalui $attributes. --}}@props([
     'variant' => 'outline',
 ])
 
 @php
+    // Lucide hanya menyediakan outline; tolak varian solid sebelum menghitung kelas.
     if ($variant === 'solid') {
         throw new \Exception('The "solid" variant is not supported in Lucide.');
     }
 
+    // Petakan variant ke ukuran utilitas dan gabungkan atribut tambahan dari pemanggil.
     $classes = Flux::classes('shrink-0')->add(
         match ($variant) {
             'outline' => '[:where(&)]:size-6',
@@ -18,6 +20,7 @@
         },
     );
 
+    // Ikon yang lebih kecil memakai garis lebih tebal agar tetap terbaca.
     $strokeWidth = match ($variant) {
         'outline' => 2,
         'mini' => 2.25,

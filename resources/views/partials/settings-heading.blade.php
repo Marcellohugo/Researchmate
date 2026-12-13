@@ -1,5 +1,6 @@
-<div class="relative mb-6 w-full">
-    <flux:heading size="xl" level="1">{{ __('Settings') }}</flux:heading>
-    <flux:subheading size="lg" class="mb-6">{{ __('Manage your profile and account settings') }}</flux:subheading>
-    <flux:separator variant="subtle" />
-</div>
+<header class="mb-6">
+    <a href="{{ route('dashboard') }}" class="rm-text-link mb-3" wire:navigate>
+        <flux:icon.arrow-left class="size-4" /> Kembali ke dasbor
+    </a>
+    <h1 class="rm-page-title">{{ $title ?? 'Pengaturan akun' }}</h1>
+</header>

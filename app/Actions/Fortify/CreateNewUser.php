@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
+/** Aksi registrasi Fortify yang memvalidasi profil dan kata sandi sebelum membuat akun. */
 class CreateNewUser implements CreatesNewUsers
 {
     use PasswordValidationRules, ProfileValidationRules;
@@ -17,6 +18,7 @@ class CreateNewUser implements CreatesNewUsers
      *
      * @param  array<string, string>  $input
      */
+    // Validasi aturan bersama lalu buat akun; cast hashed pada model User menangani hashing kata sandi.
     public function create(array $input): User
     {
         Validator::make($input, [

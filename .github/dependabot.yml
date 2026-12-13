@@ -1,4 +1,5 @@
 version: 2
+# Periksa pembaruan GitHub Actions mingguan, tunggu lima hari, dan gabungkan usulan dalam satu grup.
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"

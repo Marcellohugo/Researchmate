@@ -1,8 +1,10 @@
+# Muat pemahaman tipe khusus Eloquent/Laravel dan Carbon sebelum memeriksa source aplikasi.
 includes:
     - vendor/larastan/larastan/extension.neon
     - vendor/nesbot/carbon/extension.neon
 
 parameters:
+    # Analisis source milik proyek; dependency dan hasil build tidak menjadi target pemeriksaan.
     paths:
         - app/
         - bootstrap/app.php
@@ -10,4 +12,5 @@ parameters:
         - database/
         - routes/
 
+    # Level 7 turut memeriksa akses nilai union dan kesesuaian tipe pada kode aplikasi.
     level: 7

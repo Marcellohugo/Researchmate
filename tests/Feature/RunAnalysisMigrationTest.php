@@ -11,10 +11,12 @@ use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Tests\TestCase;
 
+/** Memeriksa RunAnalysisMigrationTest melalui kondisi awal, aksi yang dijalankan, serta assertion hasil dan efek samping. */
 class RunAnalysisMigrationTest extends TestCase
 {
     use RefreshDatabase;
 
+    // Skenario: Migrasi mempertahankan analisis lama tanpa asal run pasti dan membangun ulang setiap checkpoint yang sah.
     public function test_migration_keeps_unmatched_legacy_analysis_and_rebuilds_each_checkpoint(): void
     {
         $project = ResearchProject::factory()->create();
@@ -49,6 +51,7 @@ class RunAnalysisMigrationTest extends TestCase
         $migration->up();
 
         $rows = DB::table('paper_analyses')->where('project_id', $project->id)->orderBy('run_id')->get();
+        // Periksa hasil, isi penyimpanan, atau request tercatat sesuai kontrak skenario.
         $this->assertCount(4, $rows);
         $this->assertCount(1, $rows->whereNull('run_id'));
         $this->assertSame(1, $rows->where('run_id', $firstRun->id)->count());
@@ -61,13 +64,15 @@ class RunAnalysisMigrationTest extends TestCase
             $migration->down();
             $this->fail('Rollback tidak boleh menghapus riwayat beberapa run.');
         } catch (RuntimeException $exception) {
+            // Periksa hasil, isi penyimpanan, atau request tercatat sesuai kontrak skenario.
             $this->assertStringContainsString('Rollback ditolak', $exception->getMessage());
             $this->assertTrue(Schema::hasColumn('paper_analyses', 'run_id'));
             $this->assertDatabaseCount('paper_analyses', 4);
         }
     }
 
-    public function test_matrix_uses_the_latest_analysis_when_the_same_paper_was_analyzed_twice(): void
+    // Skenario: Sumber menampilkan analisis terbaru saat satu artikel dianalisis dua kali.
+    public function test_sources_use_the_latest_analysis_when_the_same_paper_was_analyzed_twice(): void
     {
         $project = ResearchProject::factory()->create();
         $paper = Paper::query()->create(['title' => 'Artikel riset', 'metadata_source' => 'test_fixture']);
@@ -78,7 +83,7 @@ class RunAnalysisMigrationTest extends TestCase
             'project_id' => $project->id,
             'paper_id' => $paper->id,
             'run_id' => $firstRun->id,
-            'structured_analysis' => ['title' => 'Analisis lama'],
+            'structured_analysis' => ['main_findings' => 'Analisis lama'],
             'evidence_level' => 'abstract_only',
             'analysis_model' => 'test',
         ]);
@@ -86,13 +91,13 @@ class RunAnalysisMigrationTest extends TestCase
             'project_id' => $project->id,
             'paper_id' => $paper->id,
             'run_id' => $secondRun->id,
-            'structured_analysis' => ['title' => 'Analisis terbaru'],
+            'structured_analysis' => ['main_findings' => 'Analisis terbaru'],
             'evidence_level' => 'full_text',
             'analysis_model' => 'test',
         ]);
 
         $this->actingAs($project->user)
-            ->get(route('projects.matrix', $project))
+            ->get(route('projects.show', $project))
             ->assertOk()
             ->assertSee('Artikel riset')
             ->assertDontSee('Analisis lama')

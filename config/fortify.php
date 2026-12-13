@@ -16,6 +16,7 @@ return [
     |
     */
 
+    // Guard sesi web untuk endpoint autentikasi Fortify.
     'guard' => 'web',
 
     /*
@@ -29,6 +30,7 @@ return [
     |
     */
 
+    // Broker pemulihan kata sandi yang merujuk konfigurasi auth.php.
     'passwords' => 'users',
 
     /*
@@ -46,8 +48,10 @@ return [
     |
     */
 
+    // Atribut akun yang dipakai sebagai identitas login.
     'username' => 'email',
 
+    // Nama field email untuk alur pemulihan kata sandi.
     'email' => 'email',
 
     /*
@@ -61,6 +65,7 @@ return [
     |
     */
 
+    // Menormalkan identitas login ke huruf kecil sebelum disimpan.
     'lowercase_usernames' => true,
 
     /*
@@ -74,6 +79,7 @@ return [
     |
     */
 
+    // Tujuan pengalihan setelah autentikasi berhasil.
     'home' => '/dashboard',
 
     /*
@@ -87,8 +93,10 @@ return [
     |
     */
 
+    // Awalan URL tambahan untuk route yang didaftarkan Fortify.
     'prefix' => '',
 
+    // Domain khusus route Fortify; null memakai domain aplikasi.
     'domain' => null,
 
     /*
@@ -102,6 +110,7 @@ return [
     |
     */
 
+    // Middleware web dan pemeriksaan tipe input sebelum proses autentikasi.
     'middleware' => ['web', ValidateAuthenticationInput::class],
 
     /*
@@ -115,7 +124,9 @@ return [
     |
     */
 
+    // Nama rate limiter yang dipakai oleh endpoint autentikasi.
     'limiters' => [
+        // Rate limiter login yang didaftarkan FortifyServiceProvider.
         'login' => 'login',
     ],
 
@@ -130,6 +141,7 @@ return [
     |
     */
 
+    // Mengaktifkan route tampilan login, registrasi, dan pemulihan kata sandi.
     'views' => true,
 
     /*
@@ -143,6 +155,7 @@ return [
     |
     */
 
+    // Fitur autentikasi yang tersedia: pendaftaran dan pemulihan kata sandi.
     'features' => [
         Features::registration(),
         Features::resetPasswords(),

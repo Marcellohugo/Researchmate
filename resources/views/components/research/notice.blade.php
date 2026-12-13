@@ -1,4 +1,4 @@
-@if (session('status'))
+{{-- Notifikasi bersama menampilkan flash status dan seluruh error validasi dengan role status/alert untuk aksesibilitas. --}}@if (session('status'))
     <div role="status" class="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">{{ session('status') }}</div>
 @endif
 @if ($errors->any())

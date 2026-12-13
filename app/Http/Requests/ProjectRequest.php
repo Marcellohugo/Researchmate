@@ -6,8 +6,16 @@ use App\Models\ResearchProject;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/** Menyatukan otorisasi, aturan input, dan pesan formulir pembuatan/perubahan proyek. */
 class ProjectRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $project = $this->route('project');
+        $this->mergeIfMissing(['research_mode' => $project instanceof ResearchProject ? $project->research_mode : 'online']);
+    }
+
+    // Gunakan policy update untuk proyek yang ada atau create untuk proyek baru.
     public function authorize(): bool
     {
         $project = $this->route('project');
@@ -18,6 +26,7 @@ class ProjectRequest extends FormRequest
     }
 
     /** @return array<string, mixed> */
+    // Batasi tipe, panjang, bahasa/mode, rentang tahun, dan target artikel sesuai konfigurasi.
     public function rules(): array
     {
         return [
@@ -37,6 +46,7 @@ class ProjectRequest extends FormRequest
     }
 
     /** @return array<string, string> */
+    // Terjemahkan nama field internal pada pesan kesalahan formulir.
     public function attributes(): array
     {
         return [
@@ -56,6 +66,7 @@ class ProjectRequest extends FormRequest
     }
 
     /** @return array<string, string> */
+    // Sediakan pesan khusus tipe angka, rentang nilai, pilihan, dan urutan tahun.
     public function messages(): array
     {
         return [
