@@ -1,13 +1,9 @@
 version: 2
-# Periksa pembaruan GitHub Actions mingguan, tunggu lima hari, dan gabungkan usulan dalam satu grup.
+# Pembaruan versi rutin dilakukan secara manual agar tidak muncul branch tambahan.
+# Batas ini tidak mengubah pengaturan pembaruan keamanan.
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
+    open-pull-requests-limit: 0
     schedule:
       interval: "weekly"
-    cooldown:
-      default-days: 5
-    groups:
-      github-actions:
-        patterns:
-          - "*"
