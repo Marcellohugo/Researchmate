@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "normalize_doi",
+  "description": "Alat menghapus awalan URL atau label DOI, mengubah huruf ASCII menjadi huruf kecil dan memeriksa format tanpa menghubungi penerbit.",
+  "type": "object",
+  "required": ["input", "output"],
+  "additionalProperties": false,
+  "properties": {
+    "input": {
+      "type": "object",
+      "required": ["doi"],
+      "additionalProperties": false,
+      "properties": {
+        "doi": {
+          "description": "DOI, URL doi.org atau teks dengan label DOI.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "[^\\x00\\x09-\\x0B\\x0D ]"
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "required": ["doi"],
+      "additionalProperties": false,
+      "properties": {
+        "doi": {
+          "description": "DOI yang telah dinormalisasi, atau null jika teks tidak membentuk DOI.",
+          "type": ["string", "null"],
+          "maxLength": 255,
+          "pattern": "^10\\.[0-9]{4,9}/.",
+          "not": {"type": "string", "pattern": "[\\x00-\\x20A-Z]"}
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "input": {"doi": "https://doi.org/10.3389/FRAI.2025.1571527"},
+      "output": {"doi": "10.3389/frai.2025.1571527"}
+    },
+    {
+      "input": {"doi": "contoh"},
+      "output": {"doi": null}
+    }
+  ]
+}

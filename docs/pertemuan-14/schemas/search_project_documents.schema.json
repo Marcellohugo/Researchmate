@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "search_project_documents",
+  "description": "DiscoveryAgent mengurutkan artikel yang memiliki dokumen dalam proyek aktif. Server menentukan batas jumlah artikel. Contoh memakai data sintetis.",
+  "type": "object",
+  "required": ["input", "output"],
+  "additionalProperties": false,
+  "properties": {
+    "input": {
+      "type": "object",
+      "required": ["query"],
+      "additionalProperties": false,
+      "properties": {
+        "query": {
+          "description": "Topik atau pertanyaan untuk pencarian dalam proyek.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "[^\\x00\\x09-\\x0B\\x0D ]"
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "required": ["papers"],
+      "additionalProperties": false,
+      "properties": {
+        "papers": {
+          "description": "Artikel dengan skor tertinggi tampil dahulu. Artikel tanpa skor berada di akhir.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "title", "abstract", "authors", "publication_year", "doi", "topic_similarity"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {"type": "integer", "minimum": 1},
+              "title": {"type": "string"},
+              "abstract": {"type": ["string", "null"]},
+              "authors": {"type": ["array", "null"], "items": {"type": "string"}},
+              "publication_year": {"type": ["integer", "null"]},
+              "doi": {"type": ["string", "null"]},
+              "topic_similarity": {
+                "description": "Skor kemiripan tertinggi di antara cuplikan artikel yang ditemukan, atau null jika tidak ada skor.",
+                "type": ["number", "null"]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "input": {"query": "cara mahasiswa memeriksa sumber"},
+      "output": {
+        "papers": [
+          {
+            "id": 81,
+            "title": "Literasi informasi di kelas",
+            "abstract": null,
+            "authors": ["Penulis Contoh"],
+            "publication_year": 2025,
+            "doi": "10.1234/contoh.81",
+            "topic_similarity": 0.87
+          },
+          {
+            "id": 82,
+            "title": "Catatan pembelajaran",
+            "abstract": null,
+            "authors": [],
+            "publication_year": null,
+            "doi": null,
+            "topic_similarity": null
+          }
+        ]
+      }
+    },
+    {
+      "input": {"query": "proyek tanpa dokumen"},
+      "output": {"papers": []}
+    }
+  ]
+}

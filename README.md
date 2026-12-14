@@ -23,6 +23,16 @@ ResearchMate membantu peneliti mengolah PDF menjadi draf tinjauan pustaka yang d
 
 Riwayat pengembangan ResearchMate dimulai dari komit `0eb8047`. Komit terdahulu berasal dari starter Laravel Livewire. Status penilaian manusia atas hasil AI dicatat terpisah dalam [protokol evaluasi](docs/evaluation/README.md).
 
+### Rencana kerja PBKK minggu 14–16
+
+Marco mengerjakan proyek ini sendiri pada branch `main`. Tabel kontribusi di atas menghubungkan setiap bidang dengan kode dan riwayat Git. [Panduan Pertemuan 14](docs/pertemuan-14/README.md) memuat kontrak tiga alat, cara menjalankan demo luring dan skenario uji.
+
+| Minggu | Pekerjaan Marco | Hasil yang dapat diperiksa |
+| --- | --- | --- |
+| 14 | Memetakan keputusan model, validasi argumen, pemanggilan alat dan penyimpanan log. | [Diagram agen](docs/fp/alur-agen.svg), [ERD](docs/fp/erd-chat-log.svg), [skema JSON](docs/pertemuan-14/schemas) dan proposal arsitektur. |
+| 15 | Mendemokan normalisasi DOI di terminal dan Livewire, menguji alur model lokal serta menilai kebutuhan pengemasan desktop. | [Perintah Artisan](app/Console/Commands/DemoToolCommand.php), [halaman demo](resources/views/livewire/offline-tool-demo.blade.php) dan [tes interaksi](tests/Feature/OfflineToolDemoTest.php). |
+| 16 | Memeriksa kecocokan kutipan dengan PDF, mengukur waktu respons, menyusun laporan dan menyiapkan presentasi akhir. | [Protokol evaluasi](docs/evaluation/README.md), [laporan](docs/fp/README.md) dan [skenario demo](docs/fp/demo.md). |
+
 ## Fitur
 
 - Autentikasi Laravel/Fortify, policy kepemilikan proyek, unggahan PDF privat dengan validasi/hash, parser halaman dan chunk.

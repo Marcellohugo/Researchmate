@@ -11,6 +11,7 @@ use App\Http\Controllers\ResearchProjectController;
 use App\Http\Controllers\ResearchResultsController;
 use App\Http\Controllers\ResearchWorkflowController;
 use App\Http\Controllers\ReviewAssessmentController;
+use App\Livewire\OfflineToolDemo;
 use Illuminate\Support\Facades\Route;
 
 // Halaman pengantar dapat dibuka tanpa sesi login.
@@ -20,6 +21,7 @@ Route::view('/', 'welcome')->name('home');
 Route::middleware(['auth'])->group(function () {
     // Dasbor menghitung ringkasan proyek milik pengguna aktif.
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::livewire('demo/alat', OfflineToolDemo::class)->name('demo.tool');
     Route::get('openalex', [OpenAlexController::class, 'index'])->middleware('throttle:20,1')->name('openalex.index');
     Route::post('openalex/import', [OpenAlexController::class, 'store'])->middleware('throttle:10,1')->name('openalex.store');
     // Endpoint polling mengembalikan status proyek dengan batas 60 permintaan per menit.

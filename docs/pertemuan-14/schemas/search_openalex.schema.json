@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "search_openalex",
+  "description": "DiscoveryAgent mencari artikel dengan tautan PDF terbuka dan mengaitkannya ke proyek daring. Server menentukan tahun dan batas jumlah artikel. Contoh memakai data sintetis.",
+  "type": "object",
+  "required": ["input", "output"],
+  "additionalProperties": false,
+  "properties": {
+    "input": {
+      "type": "object",
+      "required": ["query"],
+      "additionalProperties": false,
+      "properties": {
+        "query": {
+          "description": "Kata kunci pencarian OpenAlex.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "[^\\x00\\x09-\\x0B\\x0D ]"
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "required": ["paper_ids", "papers"],
+      "additionalProperties": false,
+      "properties": {
+        "paper_ids": {
+          "description": "ID unik artikel lokal. Cocokkan dengan papers melalui id, terlepas dari urutan.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"type": "integer", "minimum": 1}
+        },
+        "papers": {
+          "description": "Metadata setelah koreksi khusus proyek.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "title", "abstract", "authors", "publication_year", "doi"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {"type": "integer", "minimum": 1},
+              "title": {"type": "string"},
+              "abstract": {"type": ["string", "null"]},
+              "authors": {"type": ["array", "null"], "items": {"type": "string"}},
+              "publication_year": {"type": ["integer", "null"]},
+              "doi": {"type": ["string", "null"]}
+            }
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "input": {"query": "literasi informasi mahasiswa"},
+      "output": {
+        "paper_ids": [81],
+        "papers": [
+          {
+            "id": 81,
+            "title": "Literasi informasi di kelas",
+            "abstract": null,
+            "authors": ["Penulis Contoh"],
+            "publication_year": 2025,
+            "doi": "10.1234/contoh.81"
+          }
+        ]
+      }
+    },
+    {
+      "input": {"query": "topik tanpa hasil"},
+      "output": {"paper_ids": [], "papers": []}
+    }
+  ]
+}
