@@ -10,6 +10,8 @@ use Tests\TestCase;
 /** Memeriksa OllamaIntegrationTest melalui kondisi awal, aksi yang dijalankan, serta assertion hasil dan efek samping. */
 class OllamaIntegrationTest extends TestCase
 {
+    protected const USES_LIVE_OLLAMA = true;
+
     // Skenario: Integrasi opsional menguji model lokal nyata, vektor embedding, dan jawaban sesuai skema JSON.
     public function test_real_local_models_generate_embedding_and_schema_valid_json(): void
     {

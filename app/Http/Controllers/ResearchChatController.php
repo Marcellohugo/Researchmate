@@ -28,13 +28,19 @@ class ResearchChatController extends Controller
         return view('chat.index', ['project' => $project]);
     }
 
-    // Simpan pertanyaan dan placeholder jawaban dalam transaksi sebelum dispatch job jawaban.
+    // Jalur formulir biasa memakai aturan yang sama dengan komponen Livewire.
     public function store(Request $request, ResearchProject $project, AskResearchQuestion $ask): RedirectResponse
     {
         Gate::authorize('update', $project);
-        $input = $request->validate(['question' => ['required', 'string', 'max:4000']]);
-        $ask($project, $input['question']);
+        $localOnly = $request->boolean('localOnly');
+        $input = $request->validate([
+            'localOnly' => ['sometimes', 'boolean'],
+            'question' => ['required', 'string', $localOnly ? 'max:500' : 'max:4000'],
+        ]);
+        $answer = $ask($project, $input['question'], $localOnly);
 
-        return to_route('projects.chat.index', $project)->with('status', 'Pertanyaan masuk antrean. Jawaban akan menyertakan sumber dari PDF proyek.');
+        return to_route('projects.chat.index', $project)->with('status', $answer->status === 'completed'
+            ? 'Alat lokal selesai dijalankan.'
+            : 'Pertanyaan masuk antrean. Jawaban akan menyertakan sumber dari PDF proyek.');
     }
 }

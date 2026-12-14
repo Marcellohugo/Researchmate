@@ -9,8 +9,10 @@ return new class extends Migration
     /** Ubah tipe kolom dengan cast teks agar nilai vektor yang sudah ada tetap dipertahankan. */
     public function up(): void
     {
-        // Pertahankan isi vektor sebagai teks JSON agar Qdrant dapat dibangun ulang tanpa inferensi baru.
-        DB::statement('ALTER TABLE paper_chunks ALTER COLUMN embedding TYPE text USING embedding::text');
+        // Konversi ini khusus instalasi PostgreSQL lama. SQLite sejak awal menyimpan teks JSON.
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE paper_chunks ALTER COLUMN embedding TYPE text USING embedding::text');
+        }
     }
 
     /** Tidak perlu konversi balik karena skema awal juga memakai teks. */

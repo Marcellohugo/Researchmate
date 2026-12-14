@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 return [
+    // Preferensi awal kotak percakapan. Pengguna dapat beralih ke tanya jawab model.
+    'local_tools_only' => env('CHAT_LOCAL_TOOLS_ONLY', false),
+    'text_index_only' => env('TEXT_INDEX_ONLY', false),
     // Ollama berada di jaringan Docker bersama aplikasi dan worker.
     'ollama_url' => env('OLLAMA_URL', 'http://ollama:11434'),
     'ollama_timeout' => (int) env('OLLAMA_TIMEOUT', 600),

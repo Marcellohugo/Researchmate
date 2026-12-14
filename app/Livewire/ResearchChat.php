@@ -20,11 +20,14 @@ class ResearchChat extends Component
 
     public string $question = '';
 
+    public bool $localOnly = false;
+
     public function mount(ResearchProject $project, bool $floating = true): void
     {
         Gate::authorize('view', $project);
         $this->project = $project;
         $this->floating = $floating;
+        $this->localOnly = config('ai.local_tools_only', false);
     }
 
     public function toggle(): void
@@ -37,8 +40,8 @@ class ResearchChat extends Component
     public function sendQuestion(AskResearchQuestion $ask): void
     {
         Gate::authorize('update', $this->project);
-        $input = $this->validate(['question' => ['required', 'string', 'max:4000']]);
-        $ask($this->project, $input['question']);
+        $input = $this->validate(['question' => ['required', 'string', $this->localOnly ? 'max:500' : 'max:4000']]);
+        $ask($this->project, $input['question'], $this->localOnly);
         $this->project->unsetRelation('chatSession');
         $this->reset('question');
         $this->dispatch('research-chat-opened');

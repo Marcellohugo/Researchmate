@@ -39,6 +39,13 @@ class EmbeddingService
         if (count($chunks) > (int) config('ai.max_document_chunks', 1000)) {
             throw new RuntimeException('PDF melewati batas aman jumlah potongan teks. Pisahkan dokumen menjadi berkas yang lebih kecil.');
         }
+        $pageCount = max(array_column($pages, 'page_number'));
+        if (config('ai.text_index_only', false)) {
+            // Instalasi desktop dapat membaca PDF tanpa menyediakan layanan model dan indeks vektor.
+            $this->replaceIndex($document, $chunks, $pageCount);
+
+            return;
+        }
         $model = (string) config('ai.embed_model');
         $vectors = [];
         $checkpointKeys = [];
@@ -73,13 +80,26 @@ class EmbeddingService
             ->where('embedding_model', $model)->where('embedding_dimensions', '!=', $dimensions)->exists()) {
             throw new RuntimeException('Dimensi model berbeda dari indeks proyek. Jalankan ai:reindex dengan --force.');
         }
-        // Ganti chunk dan status bukti di bawah lock; cek ulang workflow aktif serta keberadaan dokumen setelah inferensi selesai.
-        DB::transaction(function () use ($document, $chunks, $vectors, $dimensions, $model, $pages): void {
+        $this->replaceIndex($document, $chunks, $pageCount, $model, $vectors);
+        foreach ($checkpointKeys as $key) {
+            Cache::forget($key);
+        }
+    }
+
+    /**
+     * Kedua mode mengganti teks dan memperbarui status bukti dalam satu transaksi.
+     *
+     * @param  list<array{chunk_index: int, page_number: int, section_name: ?string, content: string}>  $chunks
+     * @param  list<list<float>>  $vectors
+     */
+    private function replaceIndex(Document $document, array $chunks, int $pageCount, ?string $model = null, array $vectors = []): void
+    {
+        DB::transaction(function () use ($document, $chunks, $vectors, $model, $pageCount): void {
             $project = ResearchProject::query()->whereKey($document->project_id)->lockForUpdate()->firstOrFail();
             if ($project->runs()->blocking()->exists()) {
                 throw new RuntimeException('Indeks tidak dapat diganti saat alur riset masih berjalan.');
             }
-            $locked = Document::query()->lockForUpdate()->find($document->id);
+            $locked = $project->documents()->lockForUpdate()->find($document->id);
             if ($locked === null) {
                 throw new RuntimeException('Dokumen dihapus sebelum proses indeks selesai.');
             }
@@ -95,21 +115,21 @@ class EmbeddingService
             }
             $locked->chunks()->delete();
             foreach ($chunks as $index => $chunk) {
-                $locked->chunks()->create($chunk + [
-                    'embedding' => json_encode($vectors[$index], JSON_THROW_ON_ERROR),
-                    'embedding_model' => $model, 'embedding_dimensions' => $dimensions,
-                ]);
+                if ($model !== null) {
+                    $chunk['embedding'] = json_encode($vectors[$index], JSON_THROW_ON_ERROR);
+                    $chunk['embedding_model'] = $model;
+                    $chunk['embedding_dimensions'] = count($vectors[$index]);
+                }
+                $locked->chunks()->create($chunk);
             }
-            // Kegagalan penulisan Qdrant membatalkan perubahan chunk dan sitasi bersama.
-            // Kegagalan menulis Qdrant melempar exception sehingga perubahan chunk dan sitasi PostgreSQL ikut rollback.
-            $this->qdrant->upsertChunks($locked->chunks()->get());
-            $locked->update(['extraction_status' => 'indexed', 'page_count' => max(array_column($pages, 'page_number')), 'error_message' => null]);
-            if ($oldChunks !== []) {
+            if ($model !== null) {
+                // Kegagalan penulisan Qdrant membatalkan perubahan chunk dan sitasi bersama.
+                $this->qdrant->upsertChunks($locked->chunks()->get());
+            }
+            $locked->update(['extraction_status' => 'indexed', 'page_count' => $pageCount, 'error_message' => null]);
+            if ($model !== null && $oldChunks !== []) {
                 PruneVectorChunks::dispatch($oldChunks)->afterCommit();
             }
         });
-        foreach ($checkpointKeys as $key) {
-            Cache::forget($key);
-        }
     }
 }

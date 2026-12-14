@@ -1,6 +1,6 @@
 # ResearchMate · Pertemuan 14 PBKK
 
-ResearchMate membantu peneliti memilih artikel, memeriksa kutipan pada halaman PDF dan menyusun tinjauan pustaka. Demo ini memperlihatkan satu langkah yang bisa diuji tanpa model, yaitu mengubah beberapa cara penulisan DOI menjadi satu bentuk yang mudah dibandingkan.
+ResearchMate membantu peneliti memilih artikel, memeriksa kutipan pada halaman PDF dan menyusun tinjauan pustaka. Demo bagian 6 memperlihatkan cara agen memilih alat, kemudian menguji lima perintah yang tetap berjalan di percakapan saat model tidak tersedia.
 
 [Kontribusi dan jadwal mingguan](../../README.md#rencana-kerja-pbkk-minggu-1416) · [Diagram agen](../fp/alur-agen.svg) · [Alur percakapan](../fp/alur-chat.svg) · [ERD sesi dan log](../fp/erd-chat-log.svg)
 
@@ -35,19 +35,39 @@ Keluaran terminal menampilkan nama fungsi, argumen asli dan hasil.
 {"tool":"normalize_doi","arguments":{"doi":"https://doi.org/10.3389/FRAI.2025.1571527"},"result":{"doi":"10.3389/frai.2025.1571527"}}
 ```
 
-## Demo dua panel
+## Percakapan dan Mock LLM Executor
 
-Jalankan aplikasi sesuai [panduan Docker](../../README.md), masuk, lalu buka [Uji normalisasi DOI](http://127.0.0.1:8001/demo/alat). Sesuaikan port bila konfigurasi berbeda. Tekan **Jalankan alat** untuk memeriksa contoh. Pada ponsel, hasil tampil di bawah formulir.
+Buka proyek yang berisi PDF dan tunggu sampai tertulis **PDF siap dibaca**. Klik **Percakapan**, lalu centang **Alat lokal**. Di panel mengambang, gunakan **Contoh perintah**. Ikon perluas membuka `/projects/{project}/chat` dengan riwayat pesan di kiri dan daftar contoh di kanan pada layar lebar. Pilih contoh, sesuaikan teksnya, lalu tekan **Jalankan**. Klik **Aktivitas alat** untuk memeriksa fungsi, status dan durasi.
 
-| Masukan | Hasil yang diharapkan | Kode keluar CLI |
+| Perintah | Fungsi | Hasil di chat |
 | --- | --- | --- |
-| `Rapikan DOI 10.1234/ABC` | Alat mengembalikan `10.1234/abc`. | 0 |
-| `DOI: contoh` | Alat berjalan dan mengembalikan `null`. | 0 |
-| `Cari artikel di OpenAlex` | Router menolak perintah dan halaman menghapus hasil lama. | 1 |
+| `Hitung jumlah artikel` | `count_project_papers` | Jumlah artikel dalam koleksi proyek saat ini. |
+| `Tampilkan koleksi` | `list_project_papers` | Judul dan tahun untuk maksimal sepuluh artikel. |
+| `Cari artikel tentang generative AI` | `search_paper_titles` | Kecocokan frasa pada judul koleksi, termasuk judul yang disunting. |
+| `Cari kata critical thinking dalam PDF` | `search_pdf_text` | Maksimal lima cuplikan dengan tautan ke halaman sumber, satu cuplikan per halaman. |
+| `Rapikan DOI 10.1234/ABC` | `normalize_doi` | DOI dalam bentuk `10.1234/abc`. Format keliru seperti `DOI: contoh` menghasilkan pesan kesalahan format. |
 
-[Router luring](../../app/Services/AI/OfflineToolRouter.php) memakai ekspresi reguler untuk meniru pemilihan alat pada demo. Router menerima satu perintah hingga 500 karakter dan satu DOI hingga 255 karakter. [Komponen Livewire](../../app/Livewire/OfflineToolDemo.php) dan [perintah Artisan](../../app/Console/Commands/DemoToolCommand.php) memakai router yang sama.
+[ResearchChat](../../app/Livewire/ResearchChat.php) memeriksa hak pengguna atas proyek. [AskResearchQuestion](../../app/Actions/AskResearchQuestion.php) memeriksa batas frekuensi, menyimpan dua pesan dan satu log alat dalam satu transaksi untuk setiap eksekusi lokal. [Router](../../app/Services/AI/OfflineToolRouter.php) mencocokkan maksimal 500 karakter pada satu baris dengan regex. Hanya lima tindakan baca di tabel yang tersedia. Tool dan argumen dipilih dari pola masukan. Data proyek dibaca dari basis data. Potongan PDF yang dikembalikan tetap memiliki ID sumber yang dapat diperiksa.
 
-Fungsi [OpenAlexService::normalizeDoi](../../app/Services/Academic/OpenAlexService.php) hanya memeriksa bentuk DOI. Fungsi ini tidak memeriksa keberadaan publikasi di penerbit. Demo tidak mengubah koleksi, menjalankan alur riset, atau menulis log agen. Jalur demo terpisah dari alur Qwen. Aplikasi berjalan di Docker. Pengemasan desktop dengan NativePHP masih direncanakan.
+Dalam mode biasa, perintah yang dikenali juga langsung dijalankan. Pertanyaan bebas masuk antrean untuk pencarian bukti dan jawaban model. Saat **Alat lokal** dicentang, coba `Buatkan kesimpulan`. Pesan yang tidak cocok ditolak, teks pertanyaan tetap ada, tidak ada pekerjaan AI atau pesan kosong yang tersimpan. Pemilihan alat dengan regex hanya digunakan di percakapan. Artisan menjalankan satu fungsi DOI secara langsung. Fungsi itu memeriksa format, tanpa mengecek keberadaan publikasi.
+
+## NativePHP di Windows
+
+[Panduan versi desktop](../../desktop/README.md) menjelaskan installer, profil data terpisah dan cara membangun ulang. SQLite menyimpan data milik instalasi tersebut. Unggah PDF sendiri jika profil baru. Lima alat chat dan pencarian literal dapat digunakan tanpa Ollama, PostgreSQL atau Qdrant. Pertanyaan generatif membutuhkan model chat. Gunakan aplikasi Docker untuk demo agen lengkap dan koleksi web yang sudah terisi.
+
+## Presentasi minggu 15
+
+| Waktu | Aksi Marco sebagai penyaji dan operator |
+| --- | --- |
+| 0:00–1:00 | Buka masalah penelitian, tunjukkan pertanyaan proyek dan salah satu PDF. |
+| 1:00–1:50 | Telusuri diagram dari prompt, validasi masukan, keputusan model hingga hasil alat kembali ke model. |
+| 1:50–2:30 | Tunjukkan masukan dan keluaran tiga alat penelusuran. |
+| 2:30–3:30 | Jalankan hitung koleksi dan pencarian teks di chat. Buka bukti serta log, lalu jalankan CLI DOI tanpa jaringan. |
+| 3:30–4:00 | Telusuri hubungan sesi, pesan, langkah dan log pada ERD. |
+| 4:00–4:40 | Jelaskan tanggung jawab individu, versi Windows dan evaluasi jawaban berbasis sumber. |
+| 4:40–5:00 | Cadangan perpindahan layar. Sediakan tiga menit lagi untuk tanya jawab. |
+
+Bahan pengumpulan menurut halaman 43 adalah proposal PDF dan tautan [GitHub ResearchMate](https://github.com/Marcellohugo/Researchmate). Tenggat pada slide adalah H-1 kuliah minggu 15. Pastikan jadwal aktual dan status pengumpulan di LMS.
 
 ## Pengujian
 

@@ -140,13 +140,17 @@ class DocumentController extends Controller
             // Hapus rekaman dokumen beserta relasi yang ditangani database.
             $lockedDocument->delete();
             // Antrekan pembersihan vektor hanya setelah perubahan database tersimpan.
-            PruneVectorIndex::dispatch($project->id, $document->id)->afterCommit();
+            if (! config('ai.text_index_only', false)) {
+                PruneVectorIndex::dispatch($project->id, $document->id)->afterCommit();
+            }
             // Hapus berkas fisik setelah commit agar rollback tidak menghilangkan PDF yang masih direferensikan.
             DB::afterCommit(fn () => Storage::disk('local')->delete($path));
         });
 
         // Jelaskan bahwa PDF dihapus, vektor dibersihkan lewat antrean, dan metadata artikel tetap tersedia.
-        return redirect()->to(route('projects.show', $project).'#project-literature')->with('status', 'PDF dan indeks teks dihapus dari proyek. Pembersihan vektor masuk antrean. Metadata artikel tetap tersimpan.');
+        return redirect()->to(route('projects.show', $project).'#project-literature')->with('status', config('ai.text_index_only', false)
+            ? 'PDF dan indeks teks dihapus dari proyek. Metadata artikel tetap tersimpan.'
+            : 'PDF dan indeks teks dihapus dari proyek. Pembersihan vektor masuk antrean. Metadata artikel tetap tersimpan.');
     }
 
     /** Mengantrekan ulang dokumen yang belum sedang diantrekan atau diproses tanpa bentrok dengan alur aktif. */

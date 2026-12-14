@@ -32,6 +32,9 @@ class PruneVectorIndex implements ShouldQueue
     // Hapus indeks dokumen tertentu, atau seluruh indeks proyek jika dokumen tidak ditentukan.
     public function handle(QdrantService $qdrant): void
     {
+        if (config('ai.text_index_only', false)) {
+            return;
+        }
         if ($this->documentId !== null) {
             $qdrant->deleteDocument($this->documentId);
         } else {

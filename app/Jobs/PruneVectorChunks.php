@@ -30,6 +30,9 @@ class PruneVectorChunks implements ShouldQueue
     // Delegasikan penghapusan ID point eksplisit pada layanan Qdrant.
     public function handle(QdrantService $qdrant): void
     {
+        if (config('ai.text_index_only', false)) {
+            return;
+        }
         $qdrant->deleteChunks($this->chunks);
     }
 }

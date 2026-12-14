@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Documents;
 
+use App\Models\Paper;
+use App\Models\PaperChunk;
 use App\Models\ResearchProject;
+use App\Services\Academic\ProjectPaperMetadata;
 use App\Services\AI\OllamaService;
+use Illuminate\Support\Collection;
 
 /** Mengubah pertanyaan beserta konteks riset menjadi embedding untuk menemukan cuplikan PDF yang relevan. */
 class RetrievalService
@@ -25,16 +29,16 @@ class RetrievalService
         }
 
         $titles = [];
-        foreach ($project->projectPapers()->with('paper')->get() as $membership) {
-            $metadata = $membership->metadata_overrides ?? [];
-            $title = array_key_exists('title', $metadata) ? $metadata['title'] : $membership->paper->title;
+        $papers = app(ProjectPaperMetadata::class)->forProject($project);
+        foreach ($papers as $paper) {
+            $title = $paper->getAttribute('title');
             if (! is_string($title)) {
                 continue;
             }
             foreach (array_unique([$title, explode(':', $title, 2)[0]]) as $candidate) {
                 $candidate = $this->normalizeTitle($candidate);
                 if (mb_strlen($candidate) >= 24 && count(explode(' ', $candidate)) >= 4) {
-                    $titles[$candidate][] = $membership->paper_id;
+                    $titles[$candidate][] = $paper->id;
                 }
             }
         }
@@ -49,6 +53,12 @@ class RetrievalService
             }
         }
         $matches = array_values(array_unique($matches));
+        $focus = trim($remaining);
+        $limit = (int) config('ai.retrieval_limit', 5);
+        $includeReferences = (bool) preg_match('/\b(?:daftar pustaka|referensi(?:nya)?|rujukan(?:nya)?|bibliografi|bibliography|references?|cited|doi|dikutip|disitasi|dirujuk)\b/u', $focus);
+        if (config('ai.text_index_only', false)) {
+            return $this->retrieveText($project, $papers, $focus, $matches, min(30, max(1, $limit)), $includeReferences);
+        }
 
         // Gabungkan topik, pertanyaan penelitian, kata kunci, dan pertanyaan terbaru agar retrieval mengikuti arah proyek saat ini.
         $input = 'Topik riset: '.mb_substr($project->topic, 0, 255)
@@ -58,13 +68,10 @@ class RetrievalService
 
         // A long title already constrains the PDF. Embed the actual question so
         // a section on methods can outrank the title page or bibliography.
-        $focus = trim($remaining);
         if ($matches && mb_strlen($focus) >= 15) {
             $input = $focus;
         }
         $embedding = $this->ai->generateEmbedding(mb_substr($input, 0, 6000));
-        $limit = (int) config('ai.retrieval_limit', 5);
-        $includeReferences = (bool) preg_match('/\b(?:daftar pustaka|referensi(?:nya)?|rujukan(?:nya)?|bibliografi|bibliography|references?|cited|doi|dikutip|disitasi|dirujuk)\b/u', $focus);
         $pool = min(30, $limit * 3);
         if ($matches === []) {
             $chunks = $this->search->search($project, $embedding, $includeReferences ? $limit : $pool);
@@ -78,6 +85,66 @@ class RetrievalService
             $chunks = $this->search->search($project, $embedding, $pool, $paperId);
             foreach ($this->rerank($this->filterReferences($chunks, $includeReferences), $focus) as $rank => $chunk) {
                 $groups[$rank][] = $chunk;
+            }
+        }
+
+        return array_slice(array_merge(...$groups), 0, $limit);
+    }
+
+    /**
+     * Indeks teks desktop memakai proporsi kata kunci yang cocok. Pertahankan
+     * hanya kandidat teratas agar memori tidak tumbuh mengikuti jumlah halaman.
+     *
+     * @param  Collection<int, Paper>  $papers
+     * @param  list<int>  $matches
+     * @return list<array<string, mixed>>
+     */
+    private function retrieveText(ResearchProject $project, Collection $papers, string $focus, array $matches, int $limit, bool $includeReferences): array
+    {
+        $terms = array_unique(array_filter(explode(' ', $focus), static fn (string $word): bool => mb_strlen($word) >= 2
+            && ! in_array($word, ['apa', 'siapa', 'berapa', 'bagaimana', 'yang', 'dari', 'artikel', 'dalam', 'menurut', 'dengan', 'pada', 'dan', 'ini', 'di', 'the', 'and', 'of', 'in', 'is', 'what'], true)));
+        if (! $terms && ! $matches) {
+            return [];
+        }
+        $documents = $project->documents()->where('extraction_status', 'indexed')
+            ->when($matches, fn ($q) => $q->whereIn('paper_id', array_slice($matches, 0, $limit)))
+            ->get(['id', 'paper_id', 'original_filename'])->keyBy('id');
+        $chunks = PaperChunk::query()->whereIn('document_id', $documents->keys())
+            ->select(['id', 'document_id', 'page_number', 'content'])->lazyById(150);
+        $buckets = [];
+        foreach ($chunks as $chunk) {
+            $document = $documents->get($chunk->document_id);
+            if (! $document) {
+                continue;
+            }
+            $paper = $papers->get($document->paper_id);
+            $text = $this->normalizeTitle($chunk->content);
+            $hits = count(array_intersect($terms, explode(' ', $text)));
+            if (! $hits && ! $matches) {
+                continue;
+            }
+            $candidate = [
+                'chunk_id' => $chunk->id, 'document_id' => $document->id, 'paper_id' => $document->paper_id,
+                'title' => $paper->title ?? $document->original_filename,
+                'authors' => $paper->authors ?? [], 'publication_year' => $paper?->publication_year,
+                'page_number' => $chunk->page_number, 'content' => $chunk->content,
+                'score' => $hits / max(1, count($terms)),
+            ];
+            if (! $this->filterReferences([$candidate], $includeReferences)) {
+                continue;
+            }
+            $key = $matches ? $document->paper_id : 0;
+            $buckets[$key][] = $candidate;
+            usort($buckets[$key], static fn (array $a, array $b): int => $b['score'] <=> $a['score']);
+            if (count($buckets[$key]) > $limit) {
+                array_pop($buckets[$key]);
+            }
+        }
+
+        $groups = [];
+        foreach ($buckets as $bucket) {
+            foreach ($bucket as $rank => $candidate) {
+                $groups[$rank][] = $candidate;
             }
         }
 

@@ -171,7 +171,7 @@ class ToolRegistry
     private function searchProjectDocuments(ResearchProject $project, string $query): array
     {
         $scores = [];
-        if (PaperChunk::query()->whereNotNull('embedding')->where('embedding_model', (string) config('ai.embed_model'))
+        if (config('ai.text_index_only', false) || PaperChunk::query()->whereNotNull('embedding')->where('embedding_model', (string) config('ai.embed_model'))
             ->whereHas('document', fn ($q) => $q->where('project_id', $project->id)->where('extraction_status', 'indexed'))->exists()) {
             foreach ($this->retrieval->retrieve($project, $query) as $chunk) {
                 if ($chunk['paper_id'] !== null) {

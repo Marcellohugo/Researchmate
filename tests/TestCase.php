@@ -10,6 +10,8 @@ use RuntimeException;
 /** Basis pengujian Laravel dengan perlindungan database khusus dan konfigurasi AI lokal. */
 abstract class TestCase extends BaseTestCase
 {
+    protected const USES_LIVE_OLLAMA = false;
+
     // Bangun Laravel; tolak koneksi selain PostgreSQL khusus _test/_testing dengan DB_URL kosong sebelum migrasi test.
     public function createApplication(): Application
     {
@@ -29,8 +31,8 @@ abstract class TestCase extends BaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // Mock memakai alamat tetap; integrasi Ollama nyata mempertahankan konfigurasi lingkungan.
-        if (getenv('RUN_OLLAMA_TESTS') !== '1') {
+        // Hanya tes integrasi yang boleh memakai alamat model dari lingkungan.
+        if (! static::USES_LIVE_OLLAMA || getenv('RUN_OLLAMA_TESTS') !== '1') {
             config([
                 'ai.ollama_url' => 'http://127.0.0.1:11434',
                 'ai.chat_model' => 'qwen3.5:2b',

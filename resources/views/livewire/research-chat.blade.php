@@ -1,4 +1,14 @@
-<div x-data
+@php
+    $examples = [
+        'Hitung jumlah artikel',
+        'Tampilkan koleksi',
+        'Cari artikel tentang generative AI',
+        'Cari kata critical thinking dalam PDF',
+        'Normalisasi DOI https://doi.org/10.3389/FRAI.2025.1571527',
+    ];
+@endphp
+<div x-data="{ example(text) { if (!text) return; $wire.question = text; $wire.localOnly = true; $nextTick(() => $refs.question.focus()) } }"
+    @class(['grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_17rem]' => !$floating])
     x-on:research-chat-opened="$nextTick(() => $refs.question?.focus())"
     x-on:research-chat-closed="$nextTick(() => $refs.launcher?.focus())"
     x-on:keydown.escape.stop="if ($wire.floating && $wire.open) $wire.toggle()">
@@ -12,7 +22,7 @@
     @endif
 
     @if($open || !$floating)
-        <section id="research-chat-{{ $project->id }}" class="{{ $floating ? 'rm-chat-popup' : 'rm-panel rm-chat-full' }}"
+        <section id="research-chat-{{ $project->id }}" class="{{ $floating ? 'rm-chat-popup' : 'rm-panel rm-chat-full min-w-0' }}"
             aria-label="Percakapan proyek" wire:poll.5s.visible>
             <header class="flex shrink-0 items-start justify-between gap-3 border-b border-line p-4">
                 <div class="min-w-0">
@@ -20,6 +30,9 @@
                     <p class="mt-1 truncate text-xs text-muted" title="{{ $project->title }}">{{ $project->title }}</p>
                 </div>
                 @if($floating)
+                    <a href="{{ route('projects.chat.index', $project) }}" title="Buka percakapan lengkap" aria-label="Buka percakapan lengkap" class="ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-soft hover:text-ink">
+                        <flux:icon.arrows-pointing-out class="size-4" />
+                    </a>
                     <button type="button" wire:click="toggle" class="-m-1 inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-soft hover:text-ink" aria-label="Minimalkan percakapan">
                         <flux:icon.minus class="size-5" />
                     </button>
@@ -29,12 +42,17 @@
             <div class="rm-chat-messages" role="log" aria-label="Pesan percakapan" aria-live="polite" aria-relevant="additions text" tabindex="0">
                 <div class="shrink-0 space-y-4">
                     @forelse($messages as $message)
+                        @php
+                            $localReply = $message->role === 'assistant' && $message->toolExecutionLogs->contains(
+                                fn ($log) => in_array($log->tool_name, \App\Services\AI\OfflineToolRouter::TOOLS, true)
+                            );
+                        @endphp
                         <article wire:key="chat-message-{{ $message->id }}" class="{{ $message->role === 'user' ? 'ml-8 bg-surface-soft' : 'mr-4 border border-line bg-surface' }} rounded-xl p-3">
                             <div class="flex items-center justify-between gap-3 text-[11px] text-muted">
-                                <span class="font-semibold">{{ $message->role === 'user' ? 'Anda' : 'ResearchMate AI' }}</span>
+                                <span @class(['font-semibold', 'text-accent-content' => $localReply])>{{ $message->role === 'user' ? 'Anda' : ($localReply ? 'Alat lokal' : 'ResearchMate AI') }}</span>
                                 <time datetime="{{ $message->created_at->toIso8601String() }}">{{ $message->created_at->format('H:i') }}</time>
                             </div>
-                            @if($message->content)<p class="mt-2 whitespace-pre-wrap break-words text-sm leading-6">{{ $message->content }}</p>@endif
+                            @if($message->content)<p class="mt-2 whitespace-pre-wrap text-sm leading-6 [overflow-wrap:anywhere]">{{ $message->content }}</p>@endif
                             @if($message->status === 'pending')
                                 <p role="status" class="mt-2 text-xs leading-5 text-muted">Sedang menyiapkan jawaban…</p>
                             @elseif($message->evidence_status === 'needs_human_review' || in_array($message->status, ['failed', 'needs_human_review']))
@@ -74,20 +92,45 @@
                 </div>
             </div>
 
-            <form method="POST" action="{{ route('projects.chat.store', $project) }}" wire:submit="sendQuestion" class="shrink-0 space-y-2 border-t border-line p-4">
+            <form method="POST" action="{{ route('projects.chat.store', $project) }}" wire:submit="sendQuestion" class="max-h-[55dvh] shrink-0 space-y-2 overflow-y-auto border-t border-line p-4">
                 @csrf
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium">
+                        <input type="checkbox" name="localOnly" value="1" wire:model="localOnly" @checked($localOnly) class="size-4 accent-accent" />
+                        Alat lokal
+                    </label>
+                    <select x-on:change="example($event.target.value); $event.target.selectedIndex = 0" aria-label="Pilih contoh perintah lokal"
+                        @class(['max-w-40 rounded-md border border-line bg-surface p-1 text-xs text-accent-content', 'md:hidden' => !$floating])>
+                        <option value="">Contoh perintah</option>
+                        @foreach($examples as $example)
+                            <option value="{{ $example }}">{{ $example }}</option>
+                        @endforeach
+                    </select>
+                </div>
                 <label for="research-chat-question-{{ $project->id }}" class="sr-only">Pertanyaan Anda</label>
-                <textarea id="research-chat-question-{{ $project->id }}" name="question" wire:model="question" x-ref="question" rows="2" maxlength="4000" required placeholder="Tulis pertanyaan tentang sumber…" class="rm-input resize-none text-sm"></textarea>
+                <textarea id="research-chat-question-{{ $project->id }}" name="question" wire:model="question" x-ref="question" rows="2" x-bind:maxlength="$wire.localOnly ? 500 : 4000" required x-bind:placeholder="$wire.localOnly ? 'Misalnya, hitung jumlah artikel' : 'Tulis pertanyaan tentang sumber…'" class="rm-input resize-none text-sm"></textarea>
                 @error('question')<p role="alert" class="text-xs text-danger">{{ $message }}</p>@enderror
                 <div class="flex items-center justify-between gap-3">
-                    <p class="text-[11px] leading-4 text-muted">Jawaban berdasarkan PDF proyek.</p>
+                    <p class="text-[11px] leading-4 text-muted" x-text="$wire.localOnly ? 'Tanpa internet atau model AI.' : 'Perintah lokal atau tanya AI tentang PDF.'"></p>
                     <button type="submit" class="rm-primary-link min-h-9 shrink-0 text-xs" wire:loading.attr="disabled" wire:target="sendQuestion">
-                        <span wire:loading.remove wire:target="sendQuestion">Kirim pertanyaan</span>
+                        <span wire:loading.remove wire:target="sendQuestion" x-text="$wire.localOnly ? 'Jalankan' : 'Kirim pertanyaan'">Kirim pertanyaan</span>
                         <span wire:loading wire:target="sendQuestion">Mengirim…</span>
                         <flux:icon.paper-airplane class="size-4" />
                     </button>
                 </div>
             </form>
         </section>
+        @unless($floating)
+            <aside class="rm-panel hidden min-w-0 p-5 md:block" aria-label="Panduan alat lokal">
+                <h2 class="rm-section-title">Perintah lokal</h2>
+                <p class="mt-2 text-xs leading-5 text-muted">Pilih contoh untuk mengisi percakapan. Anda bisa mengubahnya sebelum menjalankan alat.</p>
+                <div class="my-4 space-y-2">
+                    @foreach($examples as $example)
+                        <button type="button" x-on:click="example(@js($example))" class="block w-full rounded-lg border border-line p-3 text-left text-xs leading-5 text-accent-content [overflow-wrap:anywhere] hover:bg-surface-soft">{{ $example }}</button>
+                    @endforeach
+                </div>
+                <p class="text-xs leading-5 text-muted">Alat hanya membaca proyek ini. Buka <strong>Aktivitas alat</strong> di bawah jawaban untuk melihat fungsi dan durasi eksekusi.</p>
+            </aside>
+        @endunless
     @endif
 </div>

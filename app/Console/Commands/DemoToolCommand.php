@@ -17,7 +17,7 @@ final class DemoToolCommand extends Command
     public function handle(OfflineToolRouter $router): int
     {
         try {
-            $trace = $router->run((string) $this->argument('prompt'));
+            $trace = $router->normalizeDoi((string) $this->argument('prompt'));
         } catch (InvalidArgumentException $exception) {
             $this->error($exception->getMessage());
 

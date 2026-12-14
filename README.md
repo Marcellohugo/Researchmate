@@ -8,6 +8,14 @@ ResearchMate membantu peneliti mengolah PDF menjadi draf tinjauan pustaka yang d
 
 [Laporan dan diagram](docs/fp/README.md) · [Kontrak lima tool](docs/fp/kontrak-tool.md) · [Panduan demo W16](docs/fp/demo.md) · [Evaluasi respons AI](docs/evaluation/README.md)
 
+### Demo bagian 6
+
+[Proposal PDF](docs/pertemuan-14/materi/Proposal-Arsitektur-ResearchMate-P14.pdf) · [PowerPoint dengan catatan penyaji](docs/pertemuan-14/materi/Pitch-P14-ResearchMate.pptx) · [Slide PDF](docs/pertemuan-14/materi/Pitch-P14-ResearchMate.pdf) · [PDF contoh untuk latihan](docs/pertemuan-14/materi/Generative%20AI%20dan%20evaluasi%20jawaban.pdf)
+
+Buka proyek, pilih **Percakapan**, lalu centang **Alat lokal**. Ketik `Hitung jumlah artikel` atau `Cari kata critical thinking dalam PDF`. Dari jawaban, buka **Aktivitas alat** untuk melihat fungsi dan durasinya. Ikon perluas di kepala percakapan membuka tampilan dua panel dengan lima contoh perintah. [Panduan presentasi lima menit](docs/pertemuan-14/README.md) memuat contoh lain, pengujian dan perintah Artisan.
+
+Untuk demo mandiri di Windows x64, gunakan [paket NativePHP](desktop/README.md). Aplikasi desktop memakai SQLite tersendiri, dapat mengindeks teks PDF dan menjalankan kelima alat lokal tanpa menjalankan Docker. Gunakan profil Docker untuk mengakses koleksi web, Qdrant dan model yang sudah dikonfigurasi.
+
 ### Pembagian tugas dan bukti kontribusi
 
 **Marco Marcello Hugo** ([@Marcellohugo](https://github.com/Marcellohugo)) adalah satu-satunya anggota Kelompok 11. Ia menangani seluruh bagian proyek berikut. Kolom terakhir menautkan perubahan di GitHub dan berkas yang dapat diperiksa pada versi saat ini.
@@ -30,7 +38,7 @@ Marco mengerjakan proyek ini sendiri pada branch `main`. Tabel kontribusi di ata
 | Minggu | Pekerjaan Marco | Hasil yang dapat diperiksa |
 | --- | --- | --- |
 | 14 | Memetakan keputusan model, validasi argumen, pemanggilan alat dan penyimpanan log. | [Diagram agen](docs/fp/alur-agen.svg), [ERD](docs/fp/erd-chat-log.svg), [skema JSON](docs/pertemuan-14/schemas) dan proposal arsitektur. |
-| 15 | Mendemokan normalisasi DOI di terminal dan Livewire, menguji alur model lokal serta menilai kebutuhan pengemasan desktop. | [Perintah Artisan](app/Console/Commands/DemoToolCommand.php), [halaman demo](resources/views/livewire/offline-tool-demo.blade.php) dan [tes interaksi](tests/Feature/OfflineToolDemoTest.php). |
+| 15 | Mendemokan lima alat di chat, menjalankan normalisasi DOI di terminal, menguji model lokal dan membuat paket Windows. | [Perintah Artisan](app/Console/Commands/DemoToolCommand.php), [chat Livewire](resources/views/livewire/research-chat.blade.php), [tes interaksi](tests/Feature/OfflineToolDemoTest.php) dan [build NativePHP](scripts/build-desktop.ps1). |
 | 16 | Memeriksa kecocokan kutipan dengan PDF, mengukur waktu respons, menyusun laporan dan menyiapkan presentasi akhir. | [Protokol evaluasi](docs/evaluation/README.md), [laporan](docs/fp/README.md) dan [skenario demo](docs/fp/demo.md). |
 
 ## Fitur

@@ -46,8 +46,12 @@ class ReindexDocumentsCommand extends Command
         }
         try {
             // Pastikan model dan koleksi baru tersedia sebelum mengantrekan perubahan indeks.
-            $embedding = $ai->generateEmbedding('Validasi model sebelum indeks ulang.');
-            $qdrant->ensureCollection((string) config('ai.embed_model'), count($embedding));
+            $mode = 'dengan indeks teks lokal';
+            if (! config('ai.text_index_only', false)) {
+                $embedding = $ai->generateEmbedding('Validasi model sebelum indeks ulang.');
+                $qdrant->ensureCollection((string) config('ai.embed_model'), count($embedding));
+                $mode = 'dengan model '.config('ai.embed_model').' ('.count($embedding).' dimensi)';
+            }
             $ids = DB::transaction(function () use ($project) {
                 // Periksa ulang pekerjaan aktif di bawah lock agar kondisi tidak berubah setelah pemeriksaan awal.
                 $locked = ResearchProject::query()->whereKey($project->id)->lockForUpdate()->firstOrFail();
@@ -64,7 +68,7 @@ class ReindexDocumentsCommand extends Command
 
                 return $ids;
             });
-            $this->info(count($ids).' PDF diantrekan dengan model '.config('ai.embed_model').' ('.count($embedding).' dimensi). Indeks lama diganti secara atomik setelah tiap PDF berhasil.');
+            $this->info(count($ids).' PDF diantrekan '.$mode.'. Indeks lama diganti secara atomik setelah tiap PDF berhasil.');
 
             return self::SUCCESS;
         } catch (Throwable $exception) {

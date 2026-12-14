@@ -33,6 +33,17 @@ return [
     // Kumpulan koneksi SQL yang tersedia.
     'connections' => [
 
+        // Profil desktop memakai berkas lokal per pengguna. Docker tetap menggunakan PostgreSQL.
+        'sqlite' => [
+            'driver' => 'sqlite',
+            'database' => env('DB_DATABASE', database_path('database.sqlite')),
+            'prefix' => '',
+            'foreign_key_constraints' => true,
+            'busy_timeout' => 5000,
+            'journal_mode' => 'WAL',
+            'transaction_mode' => 'IMMEDIATE',
+        ],
+
         // Koneksi PostgreSQL yang menjadi database aplikasi.
         'pgsql' => [
             // Implementasi backend yang digunakan oleh konfigurasi pada blok ini.

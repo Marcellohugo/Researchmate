@@ -4,6 +4,12 @@
 
 [Alur keputusan agen](alur-agen.svg) · [Alur percakapan](alur-chat.svg) · [ERD](erd-chat-log.svg) · [Kontrak alat](kontrak-tool.md) · [Evaluasi respons](../evaluation/README.md)
 
+## Demo tanpa Ollama
+
+Buka **Percakapan** di proyek yang PDF-nya sudah siap dibaca. Centang **Alat lokal**, lalu jalankan `Hitung jumlah artikel` dan `Cari kata critical thinking dalam PDF`. Buka halaman sumber dan **Aktivitas alat**. Gunakan istilah lain jika dokumen Anda berbeda. Regex memilih alat di chat, lalu aplikasi membaca data proyek. Untuk memperlihatkan batasnya, coba `Buatkan kesimpulan`. Chat meminta perintah yang dikenali tanpa mengirim pertanyaan ke model.
+
+[Lima contoh chat dan uji Artisan tanpa jaringan](../pertemuan-14/README.md) · [Versi Windows](../../desktop/README.md)
+
 ## Sebelum tampil
 
 1. **Sehari sebelumnya**, siapkan Docker Desktop dengan Linux containers dan dukungan GPU NVIDIA. Ikuti [instalasi Docker](../../README.md#menjalankan-dengan-docker) untuk komputer baru. Unduh kedua model saat internet tersedia. Gunakan proyek demo yang tidak memuat data rahasia. Pastikan setidaknya dua PDF sudah terindeks dan dianalisis, lalu simpan satu draf tinjauan.
