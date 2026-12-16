@@ -25,7 +25,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('openalex', [OpenAlexController::class, 'index'])->middleware('throttle:20,1')->name('openalex.index');
     Route::post('openalex/import', [OpenAlexController::class, 'store'])->middleware('throttle:10,1')->name('openalex.store');
     // Endpoint polling mengembalikan status proyek dengan batas 60 permintaan per menit.
-    Route::get('api/projects/{project}/status', [ResearchApiController::class, 'status'])->middleware('throttle:60,1')->name('api.projects.status');
+    // Penyegaran progres otomatis tidak boleh menghabiskan jatah aksi pengguna.
+    Route::get('api/projects/{project}/status', [ResearchApiController::class, 'status'])->middleware('throttle:60,1,project-status:')->name('api.projects.status');
     Route::get('projects', fn () => to_route('dashboard'));
     // Daftar proyek berada di dasbor; resource tetap melayani pengelolaan proyek.
     Route::resource('projects', ResearchProjectController::class)->except('index');
@@ -34,8 +35,8 @@ Route::middleware(['auth'])->group(function () {
     Route::redirect('settings/ai', '/dashboard');
     // Prefix membawa proyek yang sama ke setiap fitur; scoped binding membatasi model anak pada proyeknya.
     Route::prefix('projects/{project}')->name('projects.')->scopeBindings()->group(function () {
-        Route::post('ai', [ResearchActionController::class, 'store'])->middleware('throttle:10,1')->name('ai.store');
-        Route::post('ai/{run}/retry', [ResearchActionController::class, 'retry'])->middleware('throttle:10,1')->name('ai.retry');
+        Route::post('ai', [ResearchActionController::class, 'store'])->middleware('throttle:10,1,research-ai:')->name('ai.store');
+        Route::post('ai/{run}/retry', [ResearchActionController::class, 'retry'])->middleware('throttle:10,1,research-ai:')->name('ai.retry');
         Route::post('ai/{run}/cancel', [ResearchActionController::class, 'cancel'])->name('ai.cancel');
         // Route dokumen melayani daftar, unggahan privat, pembacaan, penghapusan, dan pengindeksan ulang PDF.
         Route::get('documents', [LiteratureController::class, 'index'])->name('documents.index');

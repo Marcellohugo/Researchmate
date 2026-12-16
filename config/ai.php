@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+$provider = env('AI_CHAT_PROVIDER', 'ollama');
+
 return [
     // Preferensi awal kotak percakapan. Pengguna dapat beralih ke tanya jawab model.
     'local_tools_only' => env('CHAT_LOCAL_TOOLS_ONLY', false),
@@ -9,8 +11,9 @@ return [
     // Ollama berada di jaringan Docker bersama aplikasi dan worker.
     'ollama_url' => env('OLLAMA_URL', 'http://ollama:11434'),
     'ollama_timeout' => (int) env('OLLAMA_TIMEOUT', 600),
-    // Nama model yang dipakai untuk percakapan dan analisis agen.
-    'chat_model' => env('OLLAMA_CHAT_MODEL', 'qwen3.5:2b'),
+    'chat_provider' => $provider,
+    'senopati_key' => env('SENOPATI_API_KEY'),
+    'chat_model' => $provider === 'senopati' ? 'qwen3:14b' : env('OLLAMA_CHAT_MODEL', 'qwen3.5:2b'),
     // Nama model pembentuk vektor embedding untuk pengindeksan serta pencarian.
     'embed_model' => env('OLLAMA_EMBED_MODEL', 'qwen3-embedding:0.6b'),
     // Batas percobaan ulang kegagalan dan acuan batas revisi workflow.

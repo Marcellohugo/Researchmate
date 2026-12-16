@@ -7,6 +7,7 @@
 /public/hot
 /public/storage
 /storage/*.key
+senopati.key
 /storage/pail
 /docs/evaluation/reviews*.json
 /vendor

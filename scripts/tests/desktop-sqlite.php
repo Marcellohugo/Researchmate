@@ -6,6 +6,7 @@ use App\Http\Controllers\ResearchProjectController;
 use App\Http\Requests\ProjectRequest;
 use App\Models\ToolExecutionLog;
 use App\Models\User;
+use App\Services\AI\OllamaService;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -64,3 +65,25 @@ if (ToolExecutionLog::find($log->id) !== null) {
 }
 
 echo "SQLite OK (migrasi, proyek, riwayat, sesi, pesan, JSON dan penghapusan berantai).\n";
+
+// Simulasi gateway dengan kunci fiktif, tanpa permintaan ke layanan pengguna.
+config([
+    'ai.chat_provider' => 'senopati',
+    'ai.chat_model' => 'qwen3:14b',
+    'ai.senopati_key' => 'uji-desktop',
+]);
+Http::fake(['https://senopati.lab-alpro.com/llm-gateway/v1/chat/completions' => Http::sequence()
+    ->pushFailedConnection('detail-internal')
+    ->push(['error' => 'detail-internal'], 401),
+]);
+foreach (['koneksi internet', 'kunci dan izin akses'] as $hint) {
+    try {
+        $app->make(OllamaService::class)->chat([['role' => 'user', 'content' => 'Uji']]);
+    } catch (RuntimeException $exception) {
+        if (str_contains($exception->getMessage(), $hint) && ! str_contains($exception->getMessage(), 'detail-internal')) {
+            continue;
+        }
+    }
+    throw new RuntimeException('Petunjuk pemulihan desktop tidak sesuai untuk '.$hint);
+}
+echo "Senopati OK (simulasi layanan mati dan kunci ditolak).\n";

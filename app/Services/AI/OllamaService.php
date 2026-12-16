@@ -9,11 +9,13 @@ use Illuminate\Support\Facades\Http;
 use JsonException;
 use RuntimeException;
 
-/** Mengakses Ollama lokal untuk chat, JSON terstruktur, embedding, dan pemeriksaan model. */
+/** Chat dan agen memakai penyedia terpilih. Embedding selalu melalui Ollama lokal. */
 class OllamaService
 {
     /** Menyediakan validator skema untuk memeriksa keluaran AI sebelum dipakai aplikasi. */
     public function __construct(private JsonSchemaValidator $validator) {}
+
+    private const SENOPATI_CHAT = 'https://senopati.lab-alpro.com/llm-gateway/v1/chat/completions';
 
     public const ENDPOINT = 'http://127.0.0.1:11434/v1/chat/completions';
 
@@ -30,6 +32,9 @@ class OllamaService
      */
     public function chat(array $messages, array $options = []): array
     {
+        if (! in_array(config('ai.chat_provider'), ['ollama', 'senopati'], true)) {
+            throw new RuntimeException('AI_CHAT_PROVIDER harus bernilai senopati atau ollama.');
+        }
         // OpenAI compatibility menerima arguments sebagai string JSON, bukan objek PHP.
         foreach ($messages as &$message) {
             unset($message['tool_name']);
@@ -58,36 +63,38 @@ class OllamaService
         if (isset($options['tools'])) {
             $payload['tools'] = $options['tools'];
         }
-        $data = $this->send(self::ENDPOINT, $payload);
+        $data = config('ai.chat_provider') === 'senopati'
+            ? $this->senopatiChat($payload)
+            : $this->send(self::ENDPOINT, $payload);
         if (($data['choices'][0]['finish_reason'] ?? null) === 'length') {
             throw new RuntimeException('Jawaban Qwen terpotong karena batas token. Kurangi cakupan permintaan atau naikkan AI_MAX_OUTPUT_TOKENS.');
         }
         $message = $data['choices'][0]['message'] ?? null;
         if (! is_array($message) || ($message['role'] ?? '') !== 'assistant') {
-            throw new RuntimeException('Ollama lokal mengembalikan pesan yang tidak valid.');
+            throw new RuntimeException('Model chat mengembalikan pesan yang tidak valid.');
         }
         // Periksa bentuk respons assistant dan tool_calls sebelum bagian mana pun dapat dieksekusi aplikasi.
         $calls = $message['tool_calls'] ?? [];
         if (! is_array($calls) || ! array_is_list($calls)) {
-            throw new RuntimeException('Ollama lokal mengembalikan daftar alat yang tidak valid.');
+            throw new RuntimeException('Model chat mengembalikan daftar alat yang tidak valid.');
         }
         $result = ['role' => 'assistant', 'content' => $message['content'] ?? ''];
         if (! is_string($result['content']) || ($calls === [] && trim($result['content']) === '')) {
-            throw new RuntimeException('Ollama lokal mengembalikan jawaban kosong atau tidak valid. Coba lagi setelah beberapa saat.');
+            throw new RuntimeException('Model chat mengembalikan jawaban kosong atau tidak valid. Coba lagi setelah beberapa saat.');
         }
         foreach ($calls as $call) {
             if (! is_array($call) || ! is_string($call['id'] ?? null) || $call['id'] === ''
                 || ($call['type'] ?? '') !== 'function' || ! is_string($call['function']['name'] ?? null)
                 || ! is_string($call['function']['arguments'] ?? null)) {
-                throw new RuntimeException('Permintaan alat dari Ollama tidak valid.');
+                throw new RuntimeException('Permintaan alat dari model tidak valid.');
             }
             try {
                 $arguments = json_decode($call['function']['arguments'], false, 512, JSON_THROW_ON_ERROR);
             } catch (JsonException) {
-                throw new RuntimeException('Argumen alat Ollama bukan JSON yang valid.');
+                throw new RuntimeException('Argumen alat model bukan JSON yang valid.');
             }
             if (! $arguments instanceof \stdClass) {
-                throw new RuntimeException('Argumen alat Ollama harus berupa objek JSON.');
+                throw new RuntimeException('Argumen alat model harus berupa objek JSON.');
             }
             $call['function']['arguments'] = json_decode($call['function']['arguments'], true, 512, JSON_THROW_ON_ERROR);
             $result['tool_calls'][] = $call;
@@ -217,13 +224,23 @@ class OllamaService
     }
 
     /**
-     * Memeriksa model terpasang dan mencoba chat singkat melalui Ollama lokal.
+     * Memeriksa penyedia chat aktif dan model embedding bila indeks vektor digunakan.
      *
      * @return array<string, mixed>
      */
     public function checkConnection(): array
     {
         try {
+            if (config('ai.chat_provider') === 'senopati') {
+                $this->chat([['role' => 'user', 'content' => 'Jawab hanya: siap']], ['max_tokens' => 64]);
+                $textOnly = (bool) config('ai.text_index_only');
+                $names = $textOnly ? [] : array_column($this->listModels(), 'id');
+                $embed = in_array(config('ai.embed_model'), $names, true);
+
+                return ['connected' => true, 'chat_available' => true, 'embedding_available' => $embed,
+                    'models' => array_values(array_unique([config('ai.chat_model'), ...$names])),
+                    'message' => 'Senopati qwen3:14b terhubung. '.($textOnly ? 'Indeks teks lokal aktif.' : ($embed ? 'Embedding lokal tersedia.' : 'Model embedding lokal belum tersedia.'))];
+            }
             // Model harus benar-benar terpasang; nama konfigurasi saja tidak membuktikan kesiapan inferensi.
             $names = array_column($this->listModels(), 'id');
             $chat = in_array(config('ai.chat_model'), $names, true);
@@ -237,6 +254,54 @@ class OllamaService
         } catch (RuntimeException $exception) {
             return ['connected' => false, 'chat_available' => false, 'embedding_available' => false, 'models' => [], 'message' => $exception->getMessage()];
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function senopatiChat(array $payload): array
+    {
+        $key = trim((string) config('ai.senopati_key'));
+        $desktop = config('nativephp-internal.running') && PHP_OS_FAMILY === 'Windows';
+        if ($desktop && $key === '') {
+            $directory = getenv('LOCALAPPDATA');
+            if ($directory) {
+                $path = $directory.'/ResearchMate/senopati.key';
+                $key = is_readable($path) ? trim((string) file_get_contents($path)) : '';
+            }
+        }
+        if ($key === '' || preg_match('/\s/', $key)) {
+            throw new RuntimeException($desktop
+                ? 'Simpan kunci Senopati tanpa awalan Bearer di %LOCALAPPDATA%\ResearchMate\senopati.key, lalu coba lagi.'
+                : 'Isi SENOPATI_API_KEY dengan kunci Senopati tanpa awalan Bearer.');
+        }
+
+        // Hanya endpoint chat tetap ini yang boleh menerima token, termasuk saat terjadi redirect.
+        $payload['model'] = config('ai.chat_model');
+        try {
+            $response = Http::acceptJson()->withoutRedirecting()->withToken($key)
+                ->connectTimeout(12)->timeout(max(1, min(1800, (int) config('ai.ollama_timeout', 600))))
+                ->post(self::SENOPATI_CHAT, $payload);
+        } catch (ConnectionException) {
+            throw new RuntimeException('Senopati belum merespons. Periksa koneksi internet lalu coba lagi.');
+        }
+        if (! $response->successful()) {
+            $hint = match ($response->status()) {
+                401, 403 => 'Periksa kunci dan izin akses kelompok.',
+                429 => 'Batas permintaan tercapai. Tunggu sebentar lalu coba lagi.',
+                408, 502, 503, 504 => 'Layanan sedang sibuk. Coba lagi nanti.',
+                default => 'Periksa ketersediaan model dan layanan.',
+            };
+            throw new RuntimeException('Permintaan Senopati gagal (HTTP '.$response->status().'). '.$hint);
+        }
+
+        $data = $response->json();
+        if (! is_array($data)) {
+            throw new RuntimeException('Respons Senopati tidak dapat dibaca.');
+        }
+
+        return $data;
     }
 
     /**

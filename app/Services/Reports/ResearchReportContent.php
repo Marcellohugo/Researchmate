@@ -126,7 +126,9 @@ class ResearchReportContent
         $sections[] = ['heading' => 'Batas analisis dan penggunaan', 'paragraphs' => [
             'Kandidat celah berdasarkan koleksi proyek, bukan bukti bahwa suatu topik belum pernah diteliti. Kutipan yang cocok tidak menjamin ketepatan interpretasi ilmiah. Status verified bukan jaminan kebenaran ilmiah atau kualitas penelitian.',
             'Pengolahan teks PDF memerlukan teks yang dapat diekstrak; OCR belum tersedia. Analisis teks tidak memeriksa gambar dan tabel yang gagal diekstrak. Detail dapat terlewat saat peringkasan antar-batch. Hasil memerlukan tinjauan ilmiah oleh manusia.',
-            'Mode literatur offline membatasi sumber pada dokumen lokal. Chat, agen, dan embedding memakai model Qwen melalui Ollama di komputer lokal. Metadata offline tidak diverifikasi melalui layanan eksternal. Persetujuan pengguna tidak mengubah batas tersebut.',
+            config('ai.chat_provider') === 'senopati'
+                ? 'Dalam mode koleksi lokal, sumber terbatas pada dokumen proyek. Untuk percakapan AI dan analisis, ResearchMate mengirim instruksi dan cuplikan dokumen yang relevan ke Senopati ('.config('ai.chat_model').') melalui internet. Perintah Alat lokal tetap berjalan luring.'
+                : 'Mode literatur offline membatasi sumber pada dokumen lokal. Chat, agen, dan embedding memakai model Qwen melalui Ollama di komputer lokal. Metadata offline tidak diverifikasi melalui layanan eksternal. Persetujuan pengguna tidak mengubah batas tersebut.',
         ]];
 
         return ['title' => (string) ($snapshot['title'] ?? $project->title), 'subtitle' => 'Tinjauan literatur dan kandidat celah penelitian', 'sections' => $sections];

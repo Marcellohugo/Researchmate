@@ -1,8 +1,10 @@
 # ResearchMate
 
-ResearchMate membantu peneliti mengolah PDF menjadi draf tinjauan pustaka yang dapat ditelusuri hingga ke kutipan sumber. Enam agen menangani alur riset dan satu agen tambahan, `LiteratureReviewAgent`, menyusun draf dari analisis teks lengkap. Percakapan memakai RAG dari PDF privat. Ollama menjalankan `qwen3.5:2b` untuk teks dan `qwen3-embedding:0.6b` untuk embedding pada komputer pengguna.
+ResearchMate membantu peneliti mengolah PDF menjadi draf tinjauan pustaka yang dapat ditelusuri hingga ke kutipan sumber. Enam agen menangani alur riset dan satu agen tambahan, `LiteratureReviewAgent`, menyusun draf dari analisis teks lengkap. Percakapan mengambil cuplikan yang relevan dari PDF sebelum menyusun jawaban.
 
-**PostgreSQL** menyimpan akun, proyek, metadata, chunk, antrean, dan hasil riset. **Qdrant** menyimpan indeks vektor untuk pencarian semantik. PDF dan laporan disimpan privat. Prompt dan cuplikan sumber diproses oleh Ollama lokal. Mode **dokumen lokal** membatasi sumber pada PDF proyek dan menonaktifkan OpenAlex/Crossref. Setelah model tersedia, inferensi tidak memerlukan internet. Mode penelusuran online tetap mengakses layanan akademik.
+**Pemrosesan AI.** Web dan Windows 1.0.2 menggunakan `qwen3:14b` melalui Senopati. Pertanyaan bebas, analisis artikel, dan tugas agen mengirim prompt serta cuplikan sumber yang diperlukan ke gateway melalui internet. Gunakan hanya materi yang diizinkan untuk diproses layanan ini. Mode **dokumen lokal** membatasi penelusuran pada PDF proyek dan menonaktifkan OpenAlex/Crossref. Permintaan model tetap dikirim ke Senopati.
+
+**Penyimpanan dan pencarian.** Aplikasi web menyimpan data proyek di PostgreSQL dan berkas PDF serta laporan di penyimpanan privat. Ollama lokal membuat embedding dengan `qwen3-embedding:0.6b` untuk pencarian semantik di Qdrant. Windows memakai SQLite dan indeks teks lokal. Di kedua aplikasi, lima perintah **Alat lokal** dapat digunakan tanpa internet.
 
 ## Final Project PBKK · Kelompok 11
 
@@ -14,7 +16,7 @@ ResearchMate membantu peneliti mengolah PDF menjadi draf tinjauan pustaka yang d
 
 Buka proyek, pilih **Percakapan**, lalu centang **Alat lokal**. Ketik `Hitung jumlah artikel` atau `Cari kata critical thinking dalam PDF`. Dari jawaban, buka **Aktivitas alat** untuk melihat fungsi dan durasinya. Ikon perluas di kepala percakapan membuka tampilan dua panel dengan lima contoh perintah. [Panduan presentasi lima menit](docs/pertemuan-14/README.md) memuat contoh lain, pengujian dan perintah Artisan.
 
-Untuk demo mandiri di Windows x64, gunakan [paket NativePHP](desktop/README.md). Aplikasi desktop memakai SQLite tersendiri, dapat mengindeks teks PDF dan menjalankan kelima alat lokal tanpa menjalankan Docker. Gunakan profil Docker untuk mengakses koleksi web, Qdrant dan model yang sudah dikonfigurasi.
+Untuk demo mandiri di Windows x64, ikuti [panduan NativePHP](desktop/README.md). Aplikasi desktop berjalan tanpa Docker dan Ollama. Installer tidak memuat kunci Senopati. Siapkan kunci terpisah pada setiap profil Windows yang akan memakai AI.
 
 ### Pembagian tugas dan bukti kontribusi
 
@@ -54,7 +56,7 @@ Marco mengerjakan proyek ini sendiri pada branch `main`. Tabel kontribusi di ata
 - Pemeriksaan otomatis menandai indikasi klaim terlalu tegas, kesimpulan sebab akibat dari hubungan statistik, generalisasi di luar koleksi, serta persentase atau tahun yang tidak dijumpai di kutipan. Saat membuat draf, model mendapat satu kesempatan memperbaiki teks dengan rujukan yang sama. Catatan yang tersisa muncul pada draf dan unduhan. Pemeriksaan ini berbasis pola bahasa dan dapat melewatkan kesalahan atau menandai klaim yang benar.
 - Buka **Penilaian klaim → Unduh evaluasi** untuk memperoleh PDF atau Word berisi durasi penyusunan, tingkat keberhasilan penyusunan tinjauan, dan jumlah kutipan yang dirujuk. Dua penilai mengisi secara bergantian pada akun pemilik proyek. Setelah keduanya selesai, laporan memuat proporsi klaim dengan dukungan penuh, klaim tanpa dukungan, tingkat kesepakatan, serta alasan dan catatan kualitatif yang mereka berikan. Kesepakatan juga menghitung kasus saat keduanya menolak klaim.
 
-Analisis membaca seluruh teks terindeks untuk artikel terpilih secara bertahap dengan checkpoint. Setiap batch paling banyak 12 chunk atau 14.400 karakter; ringkasan digabung maksimal tiga bagian sekaligus. Batas `AI_MAX_DOCUMENT_CHUNKS` mencegah pengambilan sampel diam-diam. Pemrosesan membutuhkan waktu dan RAM/VRAM sesuai banyaknya sumber; satu model dijalankan bergantian untuk membatasi pemakaian memori.
+Analisis memproses teks terindeks secara bertahap dan menyimpan kemajuan. Setiap kelompok memuat paling banyak 12 potongan teks atau 14.400 karakter. Saat menganalisis PDF, seluruh teks terindeks artikel dapat terkirim ke Senopati dalam beberapa permintaan. Aplikasi menggabungkan maksimal tiga bagian ringkasan sekaligus. Batas `AI_MAX_DOCUMENT_CHUNKS` mencegah pengambilan sampel diam-diam.
 
 PDF OpenAlex diambil dari penerbit/repository publik, tanpa melewati login atau paywall. Alamat privat, pengalihan tidak aman, berkas bukan PDF, dan berkas melebihi batas ditolak. Tautan penerbit bisa kedaluwarsa atau membatasi unduhan otomatis; status kegagalan tampil dan pengguna dapat mencoba lagi atau mengunggah PDF yang dapat diakses. PDF pindai tetap membutuhkan OCR di luar aplikasi.
 
@@ -64,13 +66,13 @@ Sintesis dan celah riset mandiri dibatasi 40.000 karakter masukan. Jika koleksi 
 
 Pasang Docker Engine/Desktop dengan Linux containers dan Docker Compose. GPU NVIDIA harus tersedia untuk container melalui Docker Desktop/WSL2 atau NVIDIA Container Toolkit pada Linux. PHP, Composer, Node, PostgreSQL, Qdrant, dan Ollama berjalan di Docker; instalasi Ollama/PHP pada host tidak diperlukan. Image aplikasi memakai PHP 8.3 Apache; aset Vite dibangun dalam tahap Node 22. PostgreSQL memakai versi mayor 16 dan Qdrant dipatok pada 1.15.5. Tidak ada extension pgvector yang perlu dipasang.
 
-1. Salin contoh konfigurasi hanya jika `.env` belum ada:
+1. Salin contoh konfigurasi hanya jika `.env` belum ada.
 
 ```powershell
 if (-not (Test-Path -LiteralPath '.env')) { Copy-Item -LiteralPath '.env.example' -Destination '.env' }
 ```
 
-2. Isi `.env` tanpa memasukkannya ke Git:
+2. Isi berkas privat `.env` atau `.env.docker` sesuai profil yang dipakai. Jangan masukkan berkas ini ke Git.
 
 ```dotenv
 APP_KEY=base64:isi_key_aplikasi
@@ -81,17 +83,22 @@ DB_USERNAME=researchmate
 DB_PASSWORD=isi_password_role_aplikasi
 POSTGRES_PASSWORD=isi_password_admin_yang_berbeda
 QDRANT_API_KEY=isi_kunci_qdrant
-OLLAMA_CHAT_MODEL=qwen3.5:2b
+AI_CHAT_PROVIDER=senopati
+SENOPATI_API_KEY=
 OLLAMA_EMBED_MODEL=qwen3-embedding:0.6b
 ```
 
-Untuk instalasi baru, buat APP_KEY dengan perintah berikut, lalu salin hasilnya ke `.env`. Pertahankan key instalasi yang sudah berisi data; menggantinya dapat membuat data terenkripsi tidak terbaca.
+Isi `SENOPATI_API_KEY` dengan token saja, tanpa nama kelompok atau awalan `Bearer`. Laravel menambahkan header otorisasi saat memanggil `https://senopati.lab-alpro.com/llm-gateway/v1/chat/completions`. Gunakan kunci yang sama pada aplikasi web dan worker dengan menjalankan keduanya dari profil Compose yang sama. Jika profil memakai `.env.docker`, tetapkan `APP_ENV_FILE=.env.docker` di dalamnya dan ganti setiap `docker compose` di bawah dengan `docker compose --env-file .env.docker`.
+
+Untuk web dengan model percakapan lokal, pilih `AI_CHAT_PROVIDER=ollama`, atur `OLLAMA_CHAT_MODEL=qwen3.5:2b` dan kosongkan `SENOPATI_API_KEY`. Perubahan penyedia percakapan saja tidak memerlukan pengindeksan ulang PDF.
+
+Untuk instalasi baru, buat APP_KEY dengan perintah berikut, lalu salin hasilnya ke berkas konfigurasi privat. Pertahankan kunci instalasi yang sudah berisi data agar data terenkripsi tetap terbaca.
 
 ```powershell
 docker run --rm php:8.3-cli php -r 'echo "base64:".base64_encode(random_bytes(32)).PHP_EOL;'
 ```
 
-3. Bangun image, jalankan migrasi/setup indeks, lalu mulai aplikasi dan worker. Compose memulai Ollama 0.40.1 dan mengunduh model yang belum tersedia secara otomatis sebelum aplikasi siap:
+3. Bangun image, jalankan migrasi dan siapkan indeks, lalu mulai aplikasi dan worker. Compose menyiapkan model lokal untuk embedding. Perintah `ai:check` memeriksa layanan menggunakan konfigurasi aktif.
 
 ```powershell
 docker compose build app
@@ -100,7 +107,7 @@ docker compose up -d app worker
 docker compose exec --user www-data app php artisan ai:check
 ```
 
-Buka [ResearchMate](http://127.0.0.1:8000). Bila port sudah digunakan, ganti `APP_PORT` dan `APP_URL`, misalnya ke 8001. PostgreSQL dan Qdrant hanya tersedia di jaringan internal Docker; hanya port web yang dibuka pada `127.0.0.1`. Compose memakai `postgres:5432`, `http://qdrant:6333`, dan `http://ollama:11434` di jaringan internal. Port database, Qdrant, dan Ollama tidak dipublikasikan ke host. Unduhan awal memerlukan internet; sesudah model tersimpan, inferensi berjalan lokal.
+Buka [ResearchMate](http://127.0.0.1:8000). Bila port sudah digunakan, ganti `APP_PORT` dan `APP_URL`, misalnya ke 8001. Compose memakai `postgres:5432`, `http://qdrant:6333`, dan `http://ollama:11434` di jaringan internal. Hanya port web yang dibuka pada `127.0.0.1`. Pastikan aplikasi dan worker dapat mengakses Senopati melalui HTTPS.
 
 Worker memproses PDF, chat, dan alur agen. Migrasi tidak dijalankan otomatis oleh worker. Database aplikasi memakai role non-superuser; `POSTGRES_PASSWORD` hanya dipakai container PostgreSQL. Setup role/password/database pengujian dijalankan saat volume PostgreSQL pertama kali dibuat. Mengubah password dalam `.env` sesudahnya tidak mengubah role yang sudah ada; ubah password role di PostgreSQL dengan administrator lalu sesuaikan `.env`.
 
@@ -121,7 +128,7 @@ docker compose up -d --force-recreate app worker
 
 Volume `postgres_data` menyimpan data relasional; `qdrant_data` menyimpan indeks; `ollama_data` menyimpan model Qwen; `app_storage` dipakai bersama aplikasi/worker dan menyimpan PDF/laporan privat. Berkas lokal yang sudah ada **tidak otomatis disalin** ke volume baru. Saat memindahkan instalasi, cadangkan database, Qdrant, dan `storage/app/private`, pulihkan ke tujuan, lalu gunakan APP_KEY lama. Jangan menjalankan kedua instalasi sebagai penulis pada data yang sama.
 
-Untuk mempertahankan konfigurasi instalasi lokal, gunakan salinan privat `.env.docker` dan tambahkan `APP_ENV_FILE=.env.docker` di dalamnya. Semua perintah Compose kemudian memakai `docker compose --env-file .env.docker ...`; nama file environment juga menentukan konfigurasi yang diteruskan ke aplikasi. File ini diabaikan Git. Gunakan Compose utama untuk seluruh layanan di Docker; override pembuka port Qdrant tidak diperlukan.
+Setelah mengubah kunci atau penyedia AI, jalankan `docker compose up -d --force-recreate app worker` dengan profil yang sama. Periksa kembali dengan `docker compose exec --user www-data app php artisan ai:check`.
 
 ### Pengujian Docker
 
@@ -132,7 +139,7 @@ docker compose --profile test build tests
 docker compose --profile test run --rm tests
 ```
 
-Suite menggunakan HTTP mock; test Ollama nyata bersifat opsional. Lihat [cakupan dan hasil pengujian](docs/testing.md) untuk pemeriksaan yang benar-benar dijalankan. Menjalankan test bukan evaluasi ketepatan ilmiah model.
+Suite memakai simulasi HTTP untuk pengujian gateway. Tes Ollama nyata bersifat opsional untuk konfigurasi lokal. Lihat [cakupan dan hasil pengujian](docs/testing.md) untuk pemeriksaan yang benar-benar dijalankan. Ketepatan ilmiah jawaban perlu dinilai secara terpisah.
 
 ## Startup melalui satu skrip
 
@@ -181,7 +188,7 @@ Tunggu worker selesai dan pastikan status dokumen berhasil sebelum memulai riset
 
 ## Konfigurasi dan operasi
 
-`.env.example` mencatat konfigurasi. Kunci database/Qdrant disimpan pada `.env`, diabaikan Git dan dikeluarkan dari build Docker. Ollama lokal tidak memerlukan token. URL inferensi menunjuk service internal `ollama` dan redirect dinonaktifkan. Ollama memakai konteks 16.384 token, satu permintaan bersamaan, satu model aktif, cloud dinonaktifkan, dan `OLLAMA_GO_TEMPLATE=false` untuk template GGUF/Jinja Qwen3.5. Nilai awal: timeout Ollama 600 detik, retry 2, maksimal 20 artikel/40 tool call/4096 output token/1000 chunk per dokumen, unggahan 20 MB, chunk 1200 karakter dengan overlap 200, dan retrieval enam sumber.
+Simpan kunci Senopati, database, dan Qdrant di berkas konfigurasi privat yang diabaikan Git dan dikecualikan dari build Docker. Aplikasi mengirim token Senopati hanya ke endpoint percakapan gateway. Ollama internal menangani embedding tanpa token. Batas awal meliputi dua percobaan ulang, 20 artikel, 40 pemanggilan alat, 4.096 token keluaran, dan 1.000 potongan teks per dokumen. Unggahan dibatasi 20 MB. Pencarian mengambil enam sumber dengan ukuran potongan 1.200 karakter dan tumpang tindih 200 karakter.
 
 PDF dan laporan diunduh melalui policy, tanpa symlink publik. Cadangkan PostgreSQL, Qdrant, model Ollama, dan storage privat secara bersamaan sebelum migrasi/pemindahan. Jika indeks Qdrant hilang, pulihkan snapshot atau jalankan `ai:setup-vector` untuk membangun kembali indeks dari embedding JSON yang tersimpan di PostgreSQL. Jika embedding belum tersedia, indeks ulang dari PDF; metadata artikel saja tidak cukup untuk mengembalikan pencarian semantik.
 
@@ -202,7 +209,8 @@ flowchart LR
     P --> Q[(Qdrant: indeks vektor)]
     P --> S[Ollama lokal: Qwen3 Embedding]
     W --> O[Orkestrator enam agen]
-    O --> C[Ollama lokal: Qwen3.5 2B]
+    O --> C[Senopati · qwen3:14b]
+    W -->|Pertanyaan dan cuplikan PDF| C
     O -. penelusuran online .-> X[OpenAlex / Crossref]
 ```
 
@@ -232,12 +240,14 @@ flowchart LR
 
 | Gejala | Tindakan |
 | --- | --- |
-| Ollama tidak dapat dihubungi | Periksa docker compose ps/logs ollama; jalankan scripts/start-ollama.ps1. |
-| Model tidak ditemukan | Jalankan scripts/start-ollama.ps1 untuk bootstrap model, lalu periksa log ollama-models. |
-| Inferensi lambat / memori penuh | Tutup aplikasi berat; batasi satu model/permintaan dan periksa log Ollama. |
+| Senopati menolak akses (401/403) | Periksa token dan izin kelompok. Perbarui konfigurasi privat lalu buat ulang container aplikasi dan worker. |
+| Senopati tidak merespons | Periksa internet dan akses HTTPS. Gunakan **Alat lokal** untuk penelusuran koleksi selama gangguan. |
+| Ollama tidak dapat dihubungi | Periksa `docker compose logs ollama` dan jalankan `scripts/start-ollama.ps1` untuk menyiapkan embedding. |
+| Model lokal tidak ditemukan | Jalankan `scripts/start-ollama.ps1`, lalu periksa log `ollama-models`. |
+| Memori model lokal penuh | Tutup aplikasi berat, batasi satu model aktif dan periksa log Ollama. |
 | PDF tetap queued | Pastikan worker aktif; periksa log/status. |
 | Indeks Qdrant tidak tersedia | Periksa QDRANT_URL/kunci; jalankan ai:setup-vector dan indeks ulang proyek. |
-| Retrieval kosong sesudah ganti model | Jalankan ai:reindex ID_PROYEK --force dan tunggu selesai. |
+| Pencarian kosong sesudah ganti model embedding | Jalankan `ai:reindex ID_PROYEK --force` dan tunggu selesai. |
 | PostgreSQL menolak koneksi | Periksa host/port/password. Host di dalam Docker adalah postgres, bukan 127.0.0.1. |
 | Container belum sehat | Periksa docker compose ps dan log layanan terkait. |
 | npm ditolak PowerShell | Gunakan npm.cmd. |
@@ -246,7 +256,7 @@ flowchart LR
 
 OCR dan pembacaan gambar/tabel yang gagal diekstrak belum tersedia. Evaluasi respons tersedia melalui benchmark dan rubrik manusia; penilaian ilmiah tetap memerlukan peninjau yang memahami sumber. `full_text` berarti akses teks PDF, bukan jaminan ketepatan. Kutipan yang cocok tidak menjamin atribusi atau kesimpulan benar. Kandidat celah hanya berlaku pada koleksi proyek. APA/IEEE membantu penyusunan daftar pustaka; kelengkapan metadata dan gaya institusi/penerbit perlu ditinjau manusia.
 
-Source utama: [Ollama](app/Services/AI/OllamaService.php), [orkestrator](app/Services/AI/AgentOrchestrator.php), [layanan dokumen](app/Services/Documents), dan [route](routes/web.php). Lisensi starter MIT.
+Kode utama mencakup [layanan AI](app/Services/AI/OllamaService.php), [orkestrator](app/Services/AI/AgentOrchestrator.php), [layanan dokumen](app/Services/Documents), dan [route](routes/web.php). Lisensi starter MIT.
 
 ## Tugas Pertemuan 9
 

@@ -15,7 +15,7 @@ class AiHealthCommand extends Command
 {
     protected $signature = 'ai:check';
 
-    protected $description = 'Periksa chat dan embedding Ollama lokal, PostgreSQL, serta Qdrant.';
+    protected $description = 'Periksa layanan chat, embedding lokal, PostgreSQL, serta Qdrant.';
 
     // Hentikan dengan kode gagal jika gateway/model, database, atau koleksi embedding tidak siap.
     public function handle(OllamaService $ai, QdrantService $qdrant): int

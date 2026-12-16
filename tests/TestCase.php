@@ -34,6 +34,8 @@ abstract class TestCase extends BaseTestCase
         // Hanya tes integrasi yang boleh memakai alamat model dari lingkungan.
         if (! static::USES_LIVE_OLLAMA || getenv('RUN_OLLAMA_TESTS') !== '1') {
             config([
+                'ai.chat_provider' => 'ollama',
+                'ai.senopati_key' => null,
                 'ai.ollama_url' => 'http://127.0.0.1:11434',
                 'ai.chat_model' => 'qwen3.5:2b',
                 'ai.embed_model' => 'qwen3-embedding:0.6b',

@@ -109,7 +109,10 @@ class ReportDocumentRenderer
             return $bytes;
         } finally {
             Settings::setOutputEscapingEnabled($escaping);
-            unlink($path);
+            // PHPWord dapat menghapus file awal sebelum pembuatan arsip selesai.
+            if (is_file($path)) {
+                unlink($path);
+            }
         }
     }
 

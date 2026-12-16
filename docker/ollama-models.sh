@@ -1,7 +1,11 @@
 #!/bin/sh
 set -eu
 
-for model in "$OLLAMA_CHAT_MODEL" "$OLLAMA_EMBED_MODEL"; do
+set -- "$OLLAMA_EMBED_MODEL"
+if [ "${AI_CHAT_PROVIDER:-ollama}" = "ollama" ]; then
+    set -- "$OLLAMA_CHAT_MODEL" "$@"
+fi
+for model in "$@"; do
     if ! ollama show "$model" >/dev/null 2>&1; then
         ollama pull "$model"
     fi

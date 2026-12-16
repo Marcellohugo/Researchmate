@@ -111,7 +111,14 @@
                 <textarea id="research-chat-question-{{ $project->id }}" name="question" wire:model="question" x-ref="question" rows="2" x-bind:maxlength="$wire.localOnly ? 500 : 4000" required x-bind:placeholder="$wire.localOnly ? 'Misalnya, hitung jumlah artikel' : 'Tulis pertanyaan tentang sumber…'" class="rm-input resize-none text-sm"></textarea>
                 @error('question')<p role="alert" class="text-xs text-danger">{{ $message }}</p>@enderror
                 <div class="flex items-center justify-between gap-3">
-                    <p class="text-[11px] leading-4 text-muted" x-text="$wire.localOnly ? 'Tanpa internet atau model AI.' : 'Perintah lokal atau tanya AI tentang PDF.'"></p>
+                    @if(config('ai.chat_provider') === 'senopati')
+                        <p class="text-[11px] leading-4 text-muted">
+                            <span x-show="!$wire.localOnly">Pertanyaan dan cuplikan PDF dikirim ke Senopati ({{ config('ai.chat_model') }}) melalui internet. Centang Alat lokal untuk bekerja luring.</span>
+                            <span x-show="$wire.localOnly">Alat lokal bekerja tanpa internet. Hapus centang untuk bertanya ke Senopati.</span>
+                        </p>
+                    @else
+                        <p class="text-[11px] leading-4 text-muted" x-text="$wire.localOnly ? 'Hanya perintah lokal. Hapus centang untuk bertanya ke AI.' : 'Perintah lokal atau tanya AI tentang PDF.'"></p>
+                    @endif
                     <button type="submit" class="rm-primary-link min-h-9 shrink-0 text-xs" wire:loading.attr="disabled" wire:target="sendQuestion">
                         <span wire:loading.remove wire:target="sendQuestion" x-text="$wire.localOnly ? 'Jalankan' : 'Kirim pertanyaan'">Kirim pertanyaan</span>
                         <span wire:loading wire:target="sendQuestion">Mengirim…</span>

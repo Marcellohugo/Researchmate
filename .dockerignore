@@ -4,6 +4,7 @@
 .github
 .env
 .env.*
+senopati.key
 !.env.example
 auth.json
 node_modules

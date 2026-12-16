@@ -37,5 +37,15 @@ foreach (['bootstrap/cache', 'storage/app/private', 'storage/logs', 'storage/fra
     }
 }
 $copy(__DIR__.'/NativeAppServiceProvider.php', $stage.'/app/Providers/NativeAppServiceProvider.php');
+$copy(__DIR__.'/nativephp.php', $stage.'/config/nativephp.php');
+// PHP NativePHP Windows menyertakan DOM, tetapi dapat tidak memuat ext-xmlwriter.
+// Autoload hanya dipanggil bila kelas bawaan belum tersedia.
+$copy(__DIR__.'/WordXmlWriter.php', $stage.'/bootstrap/WordXmlWriter.php');
+$composer = json_decode(file_get_contents($stage.'/composer.json'), true, flags: JSON_THROW_ON_ERROR);
+$composer['autoload']['classmap'] = array_values(array_unique([
+    ...($composer['autoload']['classmap'] ?? []),
+    'bootstrap/WordXmlWriter.php',
+]));
+file_put_contents($stage.'/composer.json', json_encode($composer, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n");
 $template = file_get_contents(__DIR__.'/desktop.env.example');
 file_put_contents($stage.'/.env', str_replace('APP_KEY=', 'APP_KEY=base64:'.base64_encode(random_bytes(32)), $template));

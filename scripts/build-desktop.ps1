@@ -25,10 +25,14 @@ try {
     & composer dump-autoload --optimize --no-dev --no-interaction
     if ($LASTEXITCODE) { throw 'Penyiapan autoload gagal.' }
     & php artisan native:build win x64 --no-interaction
-    $installer = Join-Path $stage 'nativephp\electron\dist\ResearchMate-1.0.0-setup.exe'
+    $version = (Select-String -LiteralPath (Join-Path $root 'desktop\desktop.env.example') -Pattern '^NATIVEPHP_APP_VERSION=([\d.]+)$').Matches.Groups[1].Value
+    $installer = Join-Path $stage "nativephp\electron\dist\ResearchMate-$version-setup.exe"
     if ($LASTEXITCODE -or -not (Test-Path -LiteralPath $installer -PathType Leaf) -or (Get-Item -LiteralPath $installer).Length -lt 1MB) {
         throw 'Installer Windows tidak dihasilkan. Periksa log native:build.'
     }
+    $runtime = Join-Path $stage 'nativephp\electron\dist\win-unpacked\resources\build'
+    & (Join-Path $runtime 'php\php.exe') -n -d 'error_reporting=E_ALL & ~E_DEPRECATED' (Join-Path $root 'scripts\tests\desktop-export.php') (Join-Path $runtime 'app')
+    if ($LASTEXITCODE) { throw 'Uji ekspor Windows gagal. Installer tidak disalin.' }
     New-Item -ItemType Directory -Path $destination -Force | Out-Null
     Copy-Item -LiteralPath $installer -Destination $destination
     $hash = Get-FileHash -LiteralPath $installer -Algorithm SHA256

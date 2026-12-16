@@ -29,6 +29,18 @@ class IndependentResearchActionTest extends TestCase
         Http::preventStrayRequests();
     }
 
+    public function test_polling_progress_does_not_consume_the_ai_action_limit(): void
+    {
+        $project = ResearchProject::factory()->create();
+        $this->actingAs($project->user);
+        for ($i = 0; $i < 12; $i++) {
+            $this->getJson(route('api.projects.status', $project))->assertOk();
+        }
+        $this->post(route('projects.ai.store', $project), ['action' => 'planning'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        Queue::assertPushed(RunResearchWorkflow::class);
+    }
+
     public function test_action_endpoint_requires_ownership_a_known_action_and_owned_article_input(): void
     {
         $project = ResearchProject::factory()->create();

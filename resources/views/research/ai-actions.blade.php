@@ -11,6 +11,9 @@
         </div>
         @include('research.ai-action', ['action' => 'planning', 'paperId' => null, 'label' => 'Rencana penelitian', 'buttonLabel' => 'Buat rencana', 'compact' => true, 'context' => 'Rencana penelitian', 'disabled' => false, 'withSources' => false])
     </div>
+    @if(config('ai.chat_provider') === 'senopati')
+        <p class="mx-5 mb-5 text-xs leading-5 text-muted">Untuk tugas AI, ResearchMate mengirim instruksi dan cuplikan dokumen yang relevan ke Senopati ({{ config('ai.chat_model') }}) melalui internet. Alat lokal tetap bisa digunakan tanpa internet.</p>
+    @endif
     @if($aiBusy && !$batchActive)<p role="status" class="mx-5 mb-5 rounded-lg bg-surface-soft px-3 py-2 text-xs leading-5 text-muted">Satu permintaan sedang berjalan. Tunggu atau batalkan melalui tombol tugas yang aktif.</p>@endif
     @if($completedPlanning && $plan)
         <details class="border-t border-line px-5 py-3">
